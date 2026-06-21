@@ -24,7 +24,7 @@ ${trkpts}
 }
 
 export function safeFileName(name: string): string {
-  return name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'route';
+  return name.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'route';
 }
 
 function escapeXml(s: string): string {

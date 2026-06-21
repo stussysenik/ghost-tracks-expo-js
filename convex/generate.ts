@@ -2,8 +2,30 @@ import { v } from 'convex/values';
 import { action } from './_generated/server';
 import { api } from './_generated/api';
 import { bboxOf, normalizedToLngLat, pathLengthMeters, type BBox, type LngLat } from './lib/geo';
-import { NimIdeationProvider, type RawShapeIdea } from './lib/ideation';
+import { NimIdeationProvider, type Category, type RawShapeIdea } from './lib/ideation';
 import { GoogleDirectionsRouting, RoutingFailure, type RoutingService } from './lib/routing';
+
+// Explicit shapes break the action↔api circular type inference (TS7022/7023).
+interface NeighborhoodDoc {
+  slug: string;
+  label: string;
+  bbox: number[];
+  center: number[];
+}
+interface PlacedIdea {
+  name: string;
+  emoji: string;
+  category: Category;
+  controlPoints: number[][];
+  neighborhoodSlug: string;
+}
+interface RouteResult {
+  idea: PlacedIdea;
+  coordinates: number[][];
+  bbox: number[];
+  distanceMeters: number;
+  neighborhoodSlug: string;
+}
 
 function ideationProvider(): NimIdeationProvider | null {
   const key = process.env.NIM_API_KEY;
@@ -17,11 +39,9 @@ function routingService(): RoutingService | null {
   return key ? new GoogleDirectionsRouting(key) : null;
 }
 
-type Neighborhood = { slug: string; label: string; bbox: number[] };
-
 /** Map a raw normalized idea onto the neighborhood, returning lng/lat anchors. */
-function placeIdea(raw: RawShapeIdea, nb: Neighborhood) {
-  const bbox = nb.bbox as unknown as BBox;
+function placeIdea(raw: RawShapeIdea, nb: NeighborhoodDoc): PlacedIdea {
+  const bbox = nb.bbox as BBox;
   const controlPoints: LngLat[] = raw.controlPoints.map((p) => normalizedToLngLat(p, bbox));
   return {
     name: raw.name,
@@ -44,7 +64,7 @@ async function pickTemplate(ctx: any, prompt?: string): Promise<RawShapeIdea> {
   const lc = (prompt ?? '').toLowerCase();
   const matched =
     templates.find((t: any) => lc && t.name.toLowerCase().includes(lc)) ??
-    templates[Math.floor((prompt ? prompt.length : 0) % templates.length)] ??
+    templates[(prompt ? prompt.length : 0) % templates.length] ??
     templates[0];
   return {
     name: matched.name,
@@ -54,22 +74,26 @@ async function pickTemplate(ctx: any, prompt?: string): Promise<RawShapeIdea> {
   };
 }
 
-async function buildRoute(ctx: any, raw: RawShapeIdea, nb: Neighborhood) {
+async function buildRoute(
+  ctx: any,
+  raw: RawShapeIdea,
+  nb: NeighborhoodDoc,
+): Promise<RouteResult> {
   const idea = placeIdea(raw, nb);
+  const anchors: LngLat[] = idea.controlPoints.map((c) => [c[0], c[1]]);
   let coordinates: LngLat[];
   try {
-    coordinates = await snap(idea.controlPoints, routingService());
+    coordinates = await snap(anchors, routingService());
   } catch (e) {
     if (e instanceof RoutingFailure) {
       throw new Error(`routing_failed:${e.segmentIndex ?? -1}:${e.message}`);
     }
     throw e;
   }
-  const bbox = bboxOf(coordinates);
   return {
     idea,
     coordinates,
-    bbox,
+    bbox: bboxOf(coordinates),
     distanceMeters: pathLengthMeters(coordinates),
     neighborhoodSlug: nb.slug,
   };
@@ -78,8 +102,10 @@ async function buildRoute(ctx: any, raw: RawShapeIdea, nb: Neighborhood) {
 /** Generate mode: propose ideas for a neighborhood and route one. */
 export const generateRoute = action({
   args: { neighborhoodSlug: v.string(), ideaIndex: v.optional(v.number()) },
-  handler: async (ctx, { neighborhoodSlug, ideaIndex }) => {
-    const nb = await ctx.runQuery(api.neighborhoods.getBySlug, { slug: neighborhoodSlug });
+  handler: async (ctx, { neighborhoodSlug, ideaIndex }): Promise<RouteResult> => {
+    const nb = (await ctx.runQuery(api.neighborhoods.getBySlug, {
+      slug: neighborhoodSlug,
+    })) as NeighborhoodDoc | null;
     if (!nb) throw new Error(`Unknown neighborhood: ${neighborhoodSlug}`);
 
     const provider = ideationProvider();
@@ -101,14 +127,16 @@ export const generateRoute = action({
 /** Describe mode: design one shape from text and route it. */
 export const describeRoute = action({
   args: { prompt: v.string(), neighborhoodSlug: v.optional(v.string()) },
-  handler: async (ctx, { prompt, neighborhoodSlug }) => {
+  handler: async (ctx, { prompt, neighborhoodSlug }): Promise<RouteResult> => {
     let nb = neighborhoodSlug
-      ? await ctx.runQuery(api.neighborhoods.getBySlug, { slug: neighborhoodSlug })
+      ? ((await ctx.runQuery(api.neighborhoods.getBySlug, {
+          slug: neighborhoodSlug,
+        })) as NeighborhoodDoc | null)
       : null;
     if (!nb) {
-      const all = await ctx.runQuery(api.neighborhoods.list, {});
+      const all = (await ctx.runQuery(api.neighborhoods.list, {})) as NeighborhoodDoc[];
       if (!all.length) throw new Error('No neighborhoods seeded');
-      nb = all[Math.floor(prompt.length % all.length)];
+      nb = all[prompt.length % all.length];
     }
 
     const provider = ideationProvider();

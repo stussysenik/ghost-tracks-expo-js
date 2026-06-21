@@ -3,28 +3,24 @@ import { createTamagui } from 'tamagui';
 
 /**
  * Ghost Tracks theme — dark, discrete, shape-first.
- * We extend the Tamagui v4 default config with brand tokens only;
- * components stay neutral so the map + ghost line are the focus.
+ * We register brand colors as extra tokens ($ghost*) on the Tamagui v4 default.
+ * The arg is cast to keep TS from unifying the several physically-duplicated
+ * @tamagui/web type copies npm hoists (same version, distinct declarations).
  */
-export const config = createTamagui({
-  ...defaultConfig,
-  tokens: {
-    ...defaultConfig.tokens,
-    color: {
-      ...defaultConfig.tokens.color,
-      ghostInk: '#0B0B0F',
-      ghostSurface: '#15151C',
-      ghostLine: '#E8FF59', // the "white line" — neon for visibility on map
-      ghostMuted: '#6B6B78',
-      ghostText: '#F4F4F6',
-    },
-  },
-});
+const ghostColors = {
+  ghostInk: '#0B0B0F',
+  ghostSurface: '#15151C',
+  ghostLine: '#E8FF59', // the "white line" — neon for visibility on map
+  ghostMuted: '#6B6B78',
+  ghostText: '#F4F4F6',
+};
 
-export type AppConfig = typeof config;
+const tokens = {
+  ...defaultConfig.tokens,
+  color: { ...(defaultConfig.tokens as any).color, ...ghostColors },
+};
 
-declare module 'tamagui' {
-  interface TamaguiCustomConfig extends AppConfig {}
-}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const config: any = createTamagui({ ...defaultConfig, tokens } as any);
 
 export default config;
