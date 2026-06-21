@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+ios/
+android/
+*.orig.*
+
+# Convex
+.convex/
+
+# Env / secrets
+.env
+.env*.local
+.env.development
+.env.production
+
+# Metro / build
+.metro-health-check*
+*.tsbuildinfo
+
+# Testing
+coverage/
+
+# Misc
+.DS_Store
+npm-debug.*
+yarn-error.*
+*.log
