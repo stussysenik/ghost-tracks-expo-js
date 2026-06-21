@@ -1,0 +1,59 @@
+import type { GhostRoute } from '@/models';
+
+/**
+ * Pure generation state machine (port of the original XState flow):
+ *   idle → selectingShape → generating → success | failure
+ * Kept as a plain reducer so it is dependency-free and unit-testable.
+ */
+
+export type GenMode = 'generate' | 'describe';
+export type GenStatus = 'idle' | 'selectingShape' | 'generating' | 'success' | 'failure';
+
+export interface GenState {
+  status: GenStatus;
+  mode: GenMode;
+  neighborhoodSlug: string | null;
+  route: GhostRoute | null;
+  error: string | null;
+}
+
+export type GenEvent =
+  | { type: 'SET_MODE'; mode: GenMode }
+  | { type: 'SELECT_NEIGHBORHOOD'; slug: string }
+  | { type: 'START' }
+  | { type: 'RESOLVE'; route: GhostRoute }
+  | { type: 'REJECT'; error: string }
+  | { type: 'RESET' };
+
+export const initialGenState: GenState = {
+  status: 'idle',
+  mode: 'generate',
+  neighborhoodSlug: null,
+  route: null,
+  error: null,
+};
+
+export function genReducer(state: GenState, event: GenEvent): GenState {
+  switch (event.type) {
+    case 'SET_MODE':
+      return { ...initialGenState, mode: event.mode };
+    case 'SELECT_NEIGHBORHOOD':
+      return { ...state, neighborhoodSlug: event.slug, status: 'selectingShape' };
+    case 'START':
+      return { ...state, status: 'generating', error: null };
+    case 'RESOLVE':
+      return { ...state, status: 'success', route: event.route, error: null };
+    case 'REJECT':
+      return { ...state, status: 'failure', error: event.error };
+    case 'RESET':
+      return { ...initialGenState, mode: state.mode };
+    default:
+      return state;
+  }
+}
+
+/** Describe mode can start without a neighborhood (one is auto-picked). */
+export function canStart(state: GenState): boolean {
+  if (state.status === 'generating') return false;
+  return state.mode === 'describe' ? true : Boolean(state.neighborhoodSlug);
+}
