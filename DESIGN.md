@@ -101,10 +101,15 @@ this stack, bottom-up, over a full-screen `GhostMap`:
    consume()`). Zero balance → `BuyCreditsPrompt`; server decides the credit,
    never the client. This is the loss function's moment of truth.
 
-The tab bar has two tabs — **Discover** and **Library** — the Library surface
-lists saved routes newest-first (name + emoji). The Run surface (native GPS
-breadcrumb, elapsed time, pace, on-wrist) is the next surface to earn; it does
-not render yet.
+The tab bar has three tabs — **Discover**, **Library**, and **Run**:
+- **Library** lists saved routes newest-first (name + emoji). Routes persist
+  locally (AsyncStorage, keyed by anonymous device id) — offline-first, no
+  account, server-sync-ready.
+- **Run** is the active-run surface: a native GPS breadcrumb traced over the
+  map with a live on-wrist readback (distance, elapsed, current + average
+  pace). Start / pause / resume / stop drive a finite-state machine; the
+  measured numbers come from `lib/run/stats` (the only place distance/pace
+  surface — Law 2).
 
 ### Component inventory (`src/components`)
 
@@ -117,7 +122,9 @@ Grading runs in `@/lib/grading/contract` (a pure function, the only place
 measured distance is allowed to surface — see Law 2). The drawing→score→route
 seam lives in `@/lib/shape/draw` (pure: screen px → normalized → `GhostRoute`).
 The sport-aware candidate generator lives in `@/lib/shape/generate` (pure,
-seedable); `@/lib/shape/fit` fits a generated expr into a real bbox.
+seedable); `@/lib/shape/fit` fits a generated expr into a real bbox. The
+active-run readback lives in `@/lib/run/stats` (pure: timestamped fixes →
+elapsed/distance/pace); the run state machine in `@/viewmodels/runMachine`.
 
 ### Demo mode — zero secrets
 
