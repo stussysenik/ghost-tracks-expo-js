@@ -34,10 +34,12 @@
 - [ ] 4.2 Remove `convex/` backend, `convex-env.d.ts`, ConvexProvider wiring, and the `convex` dependency
   - Verify: `npx tsc --noEmit`
 
-## 5. Billing (core + surface)
-- [ ] 5.1 Export flow calls backend Polar license gate (`claimCredit`); surface "add license key" when unlicensed
-  - Verify: `npx tsc --noEmit`
-- [ ] 5.2 `PolarStatus` indicator in Library/Account (credits remaining, optional)
+## 5. Billing (core + surface) — the loss function (Stripe)
+- [x] 5.1 Backend Stripe seam: credit ledger (grant-only via webhook, atomic consume, never negative), `/billing` router (Checkout Session, signature-verified webhook, status, consume), schemas, tests
+  - Verify: `pytest tests/test_credits.py` (8 passed)
+- [x] 5.2 App export gate: `consumeCredit` before GPX share; zero-balance surfaces `BuyCreditsPrompt` (Stripe Checkout) and exports nothing; `useCredits` viewmodel + `licenseKey` service + billing api client
+  - Verify: `npx vitest run src/services/exportGate.test.ts` (3 passed)
+- [x] 5.3 Discrete `CreditIndicator` (remaining credits, no nav metrics) in `RouteActionBar` trailing slot
   - Verify: `npx tsc --noEmit`
 
 ## 6. Surface (UI)
