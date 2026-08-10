@@ -6,7 +6,7 @@ import type { GhostRoute } from '@/models';
  * Kept as a plain reducer so it is dependency-free and unit-testable.
  */
 
-export type GenMode = 'generate' | 'describe';
+export type GenMode = 'generate' | 'describe' | 'draw';
 export type GenStatus = 'idle' | 'selectingShape' | 'generating' | 'success' | 'failure';
 
 export interface GenState {

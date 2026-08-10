@@ -16,7 +16,7 @@ export function ModeSwitcher({
       gap="$1"
       alignSelf="center"
     >
-      {(['generate', 'describe'] as const).map((m) => (
+      {(['generate', 'describe', 'draw'] as const).map((m) => (
         <Button
           key={m}
           size="$3"
@@ -27,7 +27,7 @@ export function ModeSwitcher({
           fontWeight="700"
           onPress={() => onChange(m)}
         >
-          {m === 'generate' ? 'Generate' : 'Describe'}
+          {m === 'generate' ? 'Generate' : m === 'describe' ? 'Describe' : 'Draw'}
         </Button>
       ))}
     </XStack>

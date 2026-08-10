@@ -1,4 +1,4 @@
-export { GhostMap } from './GhostMap';
+export { GhostMap, type GhostMapHandle } from './GhostMap';
 export { ModeSwitcher } from './ModeSwitcher';
 export { NeighborhoodPicker } from './NeighborhoodPicker';
 export type { NeighborhoodChip } from './NeighborhoodPicker';
@@ -7,3 +7,5 @@ export { RouteActionBar } from './RouteActionBar';
 export { Grades } from './Grades';
 export { CreditIndicator } from './CreditIndicator';
 export { BuyCreditsPrompt } from './BuyCreditsPrompt';
+export { DrawOverlay } from './DrawOverlay';
+export { DrawPanel } from './DrawPanel';

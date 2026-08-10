@@ -1,15 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { YStack, XStack, Button, Text } from 'tamagui';
-import type { LngLat } from '@/models';
+import type { BoundingBox, LngLat } from '@/models';
+import { bboxOf, padBbox } from '@/models/geo';
 import { useGeneration } from '@/viewmodels/useGeneration';
 import { useRouteLibrary } from '@/viewmodels/useRouteLibrary';
 import { useCredits } from '@/viewmodels/useCredits';
+import { useDrawing } from '@/viewmodels/useDrawing';
 import { exportGpx } from '@/services/gpx';
 import { gradeRoute } from '@/lib/grading/contract';
+import type { ScreenPoint } from '@/lib/shape/draw';
 import {
   GhostMap,
+  type GhostMapHandle,
   ModeSwitcher,
   NeighborhoodPicker,
   DescribeInput,
@@ -17,6 +21,8 @@ import {
   Grades,
   CreditIndicator,
   BuyCreditsPrompt,
+  DrawOverlay,
+  DrawPanel,
 } from '@/components';
 
 const PRAGUE: LngLat = [14.42, 50.08];
@@ -26,15 +32,24 @@ export default function DiscoverScreen() {
   const gen = useGeneration();
   const lib = useRouteLibrary();
   const credits = useCredits();
+  const drawing = useDrawing();
   const [prompt, setPrompt] = useState('');
   const [fitSignal, setFitSignal] = useState(0);
   const [showBuyCredits, setShowBuyCredits] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [drawingCoords, setDrawingCoords] = useState<LngLat[]>([]);
 
+  const mapRef = useRef<GhostMapHandle>(null);
   const center = PRAGUE;
 
-  const route = gen.state.route;
+  // The active route: a committed draw wins, otherwise the generated one.
+  const route = drawing.state.route ?? gen.state.route;
   const busy = gen.state.status === 'generating';
+
+  // Leaving draw mode clears the in-progress stroke.
+  useEffect(() => {
+    if (gen.state.mode !== 'draw') drawing.reset();
+  }, [gen.state.mode, drawing]);
   const grades = useMemo(
     () =>
       route
@@ -85,7 +100,28 @@ export default function DiscoverScreen() {
 
   return (
     <YStack flex={1} backgroundColor="$ghostInk">
-      <GhostMap coordinates={route?.coordinates ?? null} fallbackCenter={center} fitSignal={fitSignal} />
+      <GhostMap
+        ref={mapRef}
+        coordinates={route?.coordinates ?? drawingCoords}
+        fallbackCenter={center}
+        fitSignal={fitSignal}
+      />
+      <DrawOverlay
+        active={gen.state.mode === 'draw'}
+        score={drawing.score}
+        onStart={() => {
+          drawing.start();
+          setDrawingCoords([]);
+        }}
+        onPoint={(p: ScreenPoint) => {
+          drawing.addPoint(p);
+          // Live line: convert the screen stroke into map coordinates.
+          void mapRef.current?.coordinateForPoint(p).then((ll: LngLat) => {
+            return ll ? setDrawingCoords((prev) => [...prev, ll]) : undefined;
+          });
+        }}
+        onEnd={() => {}}
+      />
 
       <YStack
         position="absolute"
@@ -96,13 +132,31 @@ export default function DiscoverScreen() {
         paddingBottom={insets.bottom + 16}
         paddingTop="$4"
         gap="$3"
-        backgroundColor="rgba(11,11,15,0.92)"
+        backgroundColor="$ghostSurface"
         borderTopLeftRadius="$8"
         borderTopRightRadius="$8"
       >
         <ModeSwitcher mode={gen.state.mode} onChange={gen.setMode} />
 
-        {gen.state.mode === 'generate' ? (
+        {gen.state.mode === 'draw' ? (
+          <DrawPanel
+            canCommit={drawing.canCommit}
+            committed={drawing.state.status === 'committed'}
+            onUndo={drawing.undo}
+            onClear={drawing.reset}
+            onCommit={() => {
+              // Fit the finished stroke into the area it was drawn in. The
+              // committed route lands exactly under the line the user traced.
+              const drawn = padBbox(bboxOf(drawingCoords.length ? drawingCoords : [center, center]));
+              drawing.commit(drawn as BoundingBox, {
+                name: 'My drawing',
+                emoji: '✏️',
+                neighborhoodSlug: gen.state.neighborhoodSlug ?? 'demo',
+              });
+              setDrawingCoords([]);
+            }}
+          />
+        ) : gen.state.mode === 'generate' ? (
           <YStack gap="$3">
             <NeighborhoodPicker
               neighborhoods={[]}
@@ -132,18 +186,18 @@ export default function DiscoverScreen() {
 
         {busy && (
           <XStack alignItems="center" gap="$2" justifyContent="center">
-            <ActivityIndicator color="#E8FF59" />
+            <ActivityIndicator color="$ghostLine" />
             <Text color="$ghostMuted">Tracing streets…</Text>
           </XStack>
         )}
 
         {gen.state.status === 'failure' && (
-          <Text color="#FF6B6B" textAlign="center">
+          <Text color="$ghostDanger" textAlign="center">
             Couldn’t draw that one. Try again.
           </Text>
         )}
 
-        {gen.state.status === 'success' && route && grades && (
+        {route && grades && (
           <YStack gap="$2">
             <Grades grades={grades} />
             <RouteActionBar

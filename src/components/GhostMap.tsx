@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Polyline, type LatLng } from 'react-native-maps';
 import type { LngLat } from '@/models';
 
@@ -17,8 +17,27 @@ function toLatLng([lng, lat]: LngLat): LatLng {
   return { latitude: lat, longitude: lng };
 }
 
-export function GhostMap({ coordinates, fallbackCenter, fitSignal }: Props) {
+/**
+ * Exposes the native map so the screen can convert a screen-space stroke into
+ * real coordinates (the drawing overlay lives in px; the map lives in lng/lat).
+ */
+export interface GhostMapHandle {
+  /** Async screen(px) → lng/lat. */
+  coordinateForPoint: (point: { x: number; y: number }) => Promise<LngLat>;
+}
+
+export const GhostMap = forwardRef<GhostMapHandle, Props>(function GhostMap(
+  { coordinates, fallbackCenter, fitSignal },
+  ref,
+) {
   const mapRef = useRef<MapView>(null);
+
+  useImperativeHandle(ref, () => ({
+    coordinateForPoint: async (point) => {
+      const ll = await mapRef.current?.coordinateForPoint(point);
+      return [ll?.longitude ?? fallbackCenter[0], ll?.latitude ?? fallbackCenter[1]] as LngLat;
+    },
+  }));
 
   useEffect(() => {
     if (!coordinates || coordinates.length < 2) return;
@@ -31,7 +50,7 @@ export function GhostMap({ coordinates, fallbackCenter, fitSignal }: Props) {
   return (
     <MapView
       ref={mapRef}
-      provider={PROVIDER_GOOGLE}
+      provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
       style={StyleSheet.absoluteFill}
       showsUserLocation
       showsMyLocationButton={false}
@@ -55,4 +74,4 @@ export function GhostMap({ coordinates, fallbackCenter, fitSignal }: Props) {
       )}
     </MapView>
   );
-}
+});
