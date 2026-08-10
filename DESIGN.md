@@ -67,12 +67,55 @@ A surface that violates HIG is a defect, the same as a stray hex literal.
 4. **Dumb components:** components render data and dispatch intents. They do not
    route, grade, or bill. See the MVC contract in `CLAUDE.md §2`.
 
-## Component architecture
+## Live surface map — what renders on Diamond Automation 18.6 (iOS 18.6)
 
-- **Map surface** — full-screen, the ghost-line polyline, camera fit to bbox,
-  empty state before generation, discrete chrome (regenerate / save / export / re-fit).
-- **Generator surface** — mode switcher (generate / describe), the describe text
-  input (the primary path), neighborhood picker, the honest-grading badges.
-- **Library surface** — saved routes newest-first, name + emoji only.
-- **Run surface** — the one surface that earns native: GPS breadcrumb, elapsed
-  time, current/average pace, on-wrist.
+The Discover screen (`app/(tabs)/index.tsx`) is the home surface and the one
+currently verified live on the simulator. From the FlowDeck screenshot it paints
+this stack, bottom-up, over a full-screen `GhostMap`:
+
+1. **Map canvas** — `react-native-maps` (Apple Maps provider), full-bleed,
+   `$ghostInk` canvas. Empty state shows the fallback center (Prague, the
+   hardcoded `PRAGUE` constant) until a route is generated.
+2. **Bottom sheet** (`$ghostSurface` family, `$8` top radius) — the dock:
+   - `ModeSwitcher` — **Generate / Describe / Draw** pill toggle (`$ghostLine`
+     active).
+   - **Generate mode** (default): `NeighborhoodPicker` + the neon **"Summon a
+     ghost route"** button (`$ghostLine` fill, `$ghostInk` text, weight 800).
+   - **Describe mode**: `DescribeInput` text field → submits the prompt.
+   - **Draw mode**: `DrawOverlay` (transparent `PanResponder` surface over the
+     map) captures a freehand stroke; a live **S / A / B / C** badge renders
+     from `scoreShape` as the user draws. `DrawPanel` offers undo / clear /
+     commit. A committed stroke becomes a `GhostRoute` and flows into the result
+     dock — saveable and exportable like any other.
+   - Busy state: `ActivityIndicator` ($ghostLine) + "Tracing streets…".
+3. **Result dock** (after a successful grade):
+   - `Grades` — the honest-grading badges (**S / A / B / C**).
+   - `RouteActionBar` — name + emoji, regenerate / save / export / re-fit,
+     with the `CreditIndicator` trailing when licensed.
+   - `BuyCreditsPrompt` — slides in when an export attempt hits a zero balance.
+4. **Export gate** — one GPX export consumes exactly one credit (`credits.
+   consume()`). Zero balance → `BuyCreditsPrompt`; server decides the credit,
+   never the client. This is the loss function's moment of truth.
+
+The tab bar has two tabs — **Discover** and **Library** — the Library surface
+lists saved routes newest-first (name + emoji). The Run surface (native GPS
+breadcrumb, elapsed time, pace, on-wrist) is the next surface to earn; it does
+not render yet.
+
+### Component inventory (`src/components`)
+
+`GhostMap · ModeSwitcher · NeighborhoodPicker · DescribeInput ·
+RouteActionBar · Grades · CreditIndicator · BuyCreditsPrompt · DrawOverlay ·
+DrawPanel` — each a dumb surface that renders data and dispatches intents.
+Generation state lives in `@/viewmodels/useGeneration`; drawing state in
+`useDrawing`; library state in `useRouteLibrary`; credits in `useCredits`.
+Grading runs in `@/lib/grading/contract` (a pure function, the only place
+measured distance is allowed to surface — see Law 2). The drawing→score→route
+seam lives in `@/lib/shape/draw` (pure: screen px → normalized → `GhostRoute`).
+
+### Demo mode — zero secrets
+
+The full generate→grade→export loop runs on seeded data when
+`EXPO_PUBLIC_BACKEND_URL` is unset. The simulator build verified here runs demo
+mode. `CEREBRAS_API_KEY` in `.env.local` is a **backend** secret and is never
+bundled into the client — do not block the visual on it.
