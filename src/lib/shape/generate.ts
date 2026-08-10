@@ -44,7 +44,7 @@ const ri = (rng: () => number, min: number, max: number) => Math.floor(rng() * (
 const rf = (rng: () => number, min: number, max: number) => rng() * (max - min) + min;
 
 /** Generate one raw candidate expression, biased toward the sport's geometry. */
-export function generateCandidate(rng: () => number, prefersLoop: boolean, n: number): ShapeExpr {
+export function generateCandidate(rng: () => number, prefersLoop: boolean): ShapeExpr {
   // Loop-biased sports get mostly loops/composed-loops; open-biased get arcs,
   // lines, and out-and-back tours. A little randomness keeps it playful.
   const roll = rng();
@@ -104,7 +104,7 @@ export function generateForSport(
 
   const candidates: ScoredCandidate[] = [];
   for (let i = 0; i < count * 4; i++) {
-    const expr = generateCandidate(rng, profile.prefersLoop, i);
+    const expr = generateCandidate(rng, profile.prefersLoop);
     const shape = scoreShape(compile(expr));
     const sportFit = sportFitScore(expr, profile);
     const score = 0.5 * shape.quality + 0.5 * sportFit;

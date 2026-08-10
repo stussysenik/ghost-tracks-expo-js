@@ -25,6 +25,13 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>🗺️</Text>,
         }}
       />
+      <Tabs.Screen
+        name="run"
+        options={{
+          title: 'Run',
+          tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>🏃</Text>,
+        }}
+      />
     </Tabs>
   );
 }

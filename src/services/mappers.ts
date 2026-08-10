@@ -6,7 +6,7 @@ import type {
   SavedRoute,
   ShapeCategory,
 } from '@/models';
-import type { BoundingBox as ApiBoundingBox, Coordinate, DescribeResponse } from './api';
+import type { Coordinate, DescribeResponse } from './api';
 
 /** Raw routed result returned by the describe flow (backend or demo). */
 export interface RouteActionResult {

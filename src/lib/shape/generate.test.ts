@@ -32,20 +32,20 @@ describe('generateCandidate', () => {
   it('produces loop-family exprs for loop-preferring sports', () => {
     // Seeded so the first roll lands in the loop branch (< 0.7).
     const r = makeRng(1);
-    const expr = generateCandidate(r, true, 0);
+    const expr = generateCandidate(r, true);
     expect(['loop', 'repeat', 'compose']).toContain(expr.kind);
   });
 
   it('produces open-geometry exprs for point-to-point sports', () => {
     const r = makeRng(1);
-    const expr = generateCandidate(r, false, 0);
+    const expr = generateCandidate(r, false);
     expect(['arc', 'line', 'compose']).toContain(expr.kind);
   });
 
   it('every candidate compiles to a non-empty point list', () => {
     const r = makeRng(99);
     for (let i = 0; i < 20; i++) {
-      const expr = generateCandidate(r, i % 2 === 0, i);
+      const expr = generateCandidate(r, i % 2 === 0);
       expect(compile(expr).length).toBeGreaterThan(0);
     }
   });
