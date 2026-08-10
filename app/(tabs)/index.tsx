@@ -10,6 +10,7 @@ import { useGeneration } from '@/viewmodels/useGeneration';
 import { useRouteLibrary } from '@/viewmodels/useRouteLibrary';
 import { useCredits } from '@/viewmodels/useCredits';
 import { useDrawing } from '@/viewmodels/useDrawing';
+import { useLocation } from '@/viewmodels/useLocation';
 import { exportGpx } from '@/services/gpx';
 import { gradeRoute } from '@/lib/grading/contract';
 import type { ScreenPoint } from '@/lib/shape/draw';
@@ -36,6 +37,7 @@ export default function DiscoverScreen() {
   const lib = useRouteLibrary();
   const credits = useCredits();
   const drawing = useDrawing();
+  const location = useLocation();
   const [prompt, setPrompt] = useState('');
   const [fitSignal, setFitSignal] = useState(0);
   const [showBuyCredits, setShowBuyCredits] = useState(false);
@@ -43,7 +45,9 @@ export default function DiscoverScreen() {
   const [drawingCoords, setDrawingCoords] = useState<LngLat[]>([]);
 
   const mapRef = useRef<GhostMapHandle>(null);
-  const center = PRAGUE;
+  // Center on the user once we have permission; fall back to Prague until the
+  // onboarding ask resolves (no blank first paint).
+  const center = location.state.position ?? PRAGUE;
 
   // The active route: a committed draw wins, otherwise the generated one.
   const route = drawing.state.route ?? gen.state.route;
