@@ -1,0 +1,40 @@
+schema: spec-driven
+
+context: |
+  Ghost Tracks — Strava-art route planning. A runner drops a pin or describes a
+  shape ("a running fox"), the FastAPI backend generates the idea (Cerebras
+  vision LLM), routes it on its own OSM graph, grades it honestly (loop closure,
+  distance honesty, repeat ratio), draws the ghost line, and exports GPX — gated
+  on Stripe credits. The grades are the product: a runner who follows a Ghost
+  Track and finds it actually closes, actually hits the length, actually doesn't
+  retrace itself, is a runner who pays. Charging is the loss function.
+
+  SOURCE OF TRUTH: read openspec/project.md before authoring any artifact — it
+  holds the product definition, stack, MVC architecture, and conventions.
+
+  Tech stack:
+  - App: Expo (React Native, TypeScript), Expo Router, Tamagui tokens/themes,
+    react-native-maps. TS strict, no `any` that isn't justified.
+  - Architecture: MVC/Clean — models → services → viewmodels → components,
+    app/ screens. Inner layers never import outer; models have zero deps.
+  - Backend: FastAPI owns routing (OSM graph), ideation (Cerebras), grading,
+    and billing (Stripe). The app is a consumer, not a reimplementation.
+  - Conventions: no distance/time/pace in the generator (grading badges are the
+    one honest exception); demo mode when EXPO_PUBLIC_BACKEND_URL is unset.
+
+  Design lineage: Apple Human Interface Guidelines are LAW, not taste — every
+  surface earns its tokens, every interaction is opt-in and post-choice, the map
+  is full-screen and shape-first, chrome is discrete.
+
+rules:
+  proposal:
+    - Include a "Non-goals" section
+    - One subsystem per change — decompose rather than bundle
+    - State which specs the change touches; cross-reference related capabilities
+  specs:
+    - Every requirement testable; no TBDs
+    - Use SHALL/MUST in the requirement body (the line immediately after the header)
+    - Each requirement has at least one #### Scenario: block (WHEN/THEN/AND)
+  tasks:
+    - Small, independently verifiable steps sized to one burst
+    - Every task ends in a commit whose body names the verify commands that ran green

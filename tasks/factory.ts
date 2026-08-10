@@ -89,15 +89,46 @@ export function closeChange(root: string, change: string, selector: string): voi
   );
 }
 
-function main(): void {
-  const [, , root, action, change, selector] = process.argv;
-  if (!root || action !== 'close' || !change || !selector) {
-    console.error('usage: factory <root> close <change> <task-selector>');
-    process.exit(2);
+/** Validate a change's task packets: every task declares a runnable Verify gate. */
+export function validatePackets(root: string, change: string): void {
+  const taskPath = resolve(root, 'openspec/changes', change, 'tasks.md');
+  const markdown = readFileSync(taskPath, 'utf8');
+  const tasks = listTasks(markdown);
+  if (tasks.length === 0) throw new Error(`no tasks in ${change}/tasks.md`);
+  const bad: string[] = [];
+  for (const task of tasks) {
+    try {
+      declaredGate(markdown, task);
+    } catch {
+      bad.push(task.label);
+    }
   }
-  closeChange(root, change, selector);
+  if (bad.length > 0) {
+    throw new Error(`tasks missing a Verify gate:\n  - ${bad.join('\n  - ')}`);
+  }
+  console.log(`factory: ${tasks.length} task packet(s) in ${change} all declare a gate`);
 }
 
-if (require.main === module) {
+function main(): void {
+  const [, , root, action, change, selector] = process.argv;
+  if (!root || !change) {
+    console.error('usage: factory <root> close <change> <task-selector>');
+    console.error('       factory <root> validate <change>');
+    process.exit(2);
+  }
+  if (action === 'validate') {
+    validatePackets(root, change);
+    return;
+  }
+  if (action === 'close' && selector) {
+    closeChange(root, change, selector);
+    return;
+  }
+  console.error('usage: factory <root> close <change> <task-selector>');
+  console.error('       factory <root> validate <change>');
+  process.exit(2);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
   main();
 }

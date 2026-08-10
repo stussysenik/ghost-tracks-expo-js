@@ -1,0 +1,32 @@
+name: Feature
+description: A spec-first change. The OpenSpec change is the contract; this issue states the falsifiable claim.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Features are spec-first. The OpenSpec change
+        (`openspec/changes/<name>/`) is the contract; this issue states the
+        falsifiable claim and its derivation.
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim
+      description: The falsifiable sentence this change makes true.
+    validations:
+      required: true
+  - type: textarea
+    id: derivation
+    attributes:
+      label: Derivation
+      description: Why this claim, what it unlocks, the loss function it serves.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Obligations
+      options:
+        - label: An OpenSpec change exists or will be authored before implementation
+        - label: The change has a Non-goals section and one subsystem per change

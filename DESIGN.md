@@ -1,0 +1,78 @@
+# DESIGN.md — The Interface & Token Contract
+
+The falsifiable claim: **every pixel the surface paints is `UI = f(theme, tokens)` —
+a token resolved from a named Tamagui scale, never a literal invented at render
+time.**
+
+This document defines the interface contract for Ghost Tracks. It adheres to the
+**Apple Human Interface Guidelines** as the interaction law and the **Tamagui**
+token system as the visual seam.
+
+## The token seam — `tamagui.config.ts`
+
+The closed token set lives in `tamagui.config.ts`. It composes the **Tamagui v4
+default scales** (colors, fonts, sizes, space, radius, zindex — see `@tamagui/config/v4`,
+referenced, not redefined here) with the Ghost Tracks brand colors:
+
+| token | value | why |
+|---|---|---|
+| `$ghostInk` | `#0B0B0F` | canvas background |
+| `$ghostSurface` | `#15151C` | panels, docks, sidebars |
+| `$ghostLine` | `#E8FF59` | the "white line" — neon, visible on the map |
+| `$ghostMuted` | `#6B6B78` | secondary text |
+| `$ghostText` | `#F4F4F6` | primary text |
+
+These are the **only** brand tokens. A new token is a decision, not a convenience.
+
+## The three design laws
+
+### Law 1 — Token-only surfaces
+
+A hex literal, a px literal, or a color/spacing/radius outside the Tamagui token
+set is a defect. Every surface paints `UI = f(theme, tokens)`. Components consume
+tokens (`$ghostInk`, `$4`, `$radius$4`), never raw values. A raw value in a
+component file is a defect the linter and a design pass both catch.
+
+### Law 2 — No metrics in the generator (the product law)
+
+Distance, duration, and pace MUST NOT appear in the generator or the route
+library. They appear only during an active run, on-wrist, after a route is
+chosen. Grading badges are the one honest exception — they render measured
+truth. This is `CLAUDE.md §4` and is load-bearing here too.
+
+### Law 3 — Apple HIG is the interaction law
+
+Every surface is engineered against the Apple Human Interface Guidelines:
+
+- **Clarity** — text is legible, icons precise, decoration purposeful. The map
+  is full-screen; chrome is discrete and shape-first.
+- **Deference** — the content fills the screen; UI stays out of the way. The
+  ghost line is the hero; nothing competes with it.
+- **Depth** — the tab bar and sheets use real motion and a layered visual hierarchy.
+- **User control** — every data-affecting action (save, export, start run) is
+  explicit and opt-in. Nothing happens without a deliberate gesture. Run tracking
+  is opt-in and begins only after a route is chosen.
+- **Integrity** — the app looks and behaves like something a runner would trust
+  with a payment. The billing prompt is honest; the credit indicator is discrete.
+
+A surface that violates HIG is a defect, the same as a stray hex literal.
+
+## Type-safe UI
+
+1. **Strict props:** component props use discriminated unions to eliminate
+   impossible states (a button cannot be both `loading` and freely pressable).
+2. **Exhaustive theme resolution:** if a new token is added, TypeScript MUST fail
+   to compile until it is handled everywhere it is consumed.
+3. **Immutability:** `readonly` arrays and properties everywhere in the component API.
+4. **Dumb components:** components render data and dispatch intents. They do not
+   route, grade, or bill. See the MVC contract in `CLAUDE.md §2`.
+
+## Component architecture
+
+- **Map surface** — full-screen, the ghost-line polyline, camera fit to bbox,
+  empty state before generation, discrete chrome (regenerate / save / export / re-fit).
+- **Generator surface** — mode switcher (generate / describe), the describe text
+  input (the primary path), neighborhood picker, the honest-grading badges.
+- **Library surface** — saved routes newest-first, name + emoji only.
+- **Run surface** — the one surface that earns native: GPS breadcrumb, elapsed
+  time, current/average pace, on-wrist.

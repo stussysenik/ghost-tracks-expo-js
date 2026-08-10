@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "react", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "style": "off",
+    "pedantic": "off"
+  },
+  "ignorePatterns": ["target", "node_modules", "pkg", "dist", "ios", "android", "web-build", ".expo"],
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/no-unstable-nested-components": "off",
+    "react/style-prop-object": "off",
+    "unicorn/no-array-sort": "off",
+    "no-underscore-dangle": ["error", { "allow": ["_id"] }]
+  }
+}

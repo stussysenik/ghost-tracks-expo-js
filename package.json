@@ -8,11 +8,14 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "prebuild": "expo prebuild",
+    "prepare": "husky install",
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && npm test",
+    "check": "bash verify.sh",
     "test": "vitest run",
-    "factory": "node --experimental-strip-types tasks/factory.ts"
+    "factory": "node --experimental-strip-types tasks/factory.ts",
+    "release": "semantic-release",
+    "release:dry": "semantic-release --dry-run"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -34,8 +37,18 @@
     "tamagui": "^1.135.0"
   },
   "devDependencies": {
+    "@commitlint/config-conventional": "^19.0.0",
+    "@semantic-release/changelog": "^6.0.0",
+    "@semantic-release/commit-analyzer": "^13.0.0",
+    "@semantic-release/git": "^10.0.0",
+    "@semantic-release/github": "^11.0.0",
+    "@semantic-release/release-notes-generator": "^14.0.0",
     "@tamagui/babel-plugin": "^1.135.0",
     "@types/react": "~19.2.2",
+    "commitlint": "^19.0.0",
+    "husky": "^9.0.0",
+    "oxlint": "^1.0.0",
+    "semantic-release": "^24.0.0",
     "typescript": "~6.0.3",
     "vitest": "^2.1.0"
   },
