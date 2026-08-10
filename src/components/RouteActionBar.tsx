@@ -1,12 +1,16 @@
+import type { ReactNode } from 'react';
 import { XStack, YStack, Button, Text } from 'tamagui';
 
 /**
  * Actions for a generated route. Intentionally shows NO distance / time / pace —
- * the product is shape-first ("follow the line").
+ * the product is shape-first ("follow the line"). The optional `trailing` slot
+ * is the one billing seam: a discrete credit indicator, rendered only when
+ * licensed. It is not navigation chrome.
  */
 export function RouteActionBar({
   name,
   emoji,
+  trailing,
   onRegenerate,
   onSave,
   onExport,
@@ -15,6 +19,7 @@ export function RouteActionBar({
 }: {
   name: string;
   emoji: string;
+  trailing?: ReactNode;
   onRegenerate: () => void;
   onSave: () => void;
   onExport: () => void;
@@ -28,6 +33,7 @@ export function RouteActionBar({
         <Text color="$ghostText" fontSize={18} fontWeight="800" flex={1} numberOfLines={1}>
           {name}
         </Text>
+        {trailing}
         <Button size="$2" chromeless color="$ghostMuted" onPress={onRefit}>
           Re-fit
         </Button>

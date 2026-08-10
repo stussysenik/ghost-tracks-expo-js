@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { YStack, XStack, Button, Text } from 'tamagui';
 import type { LngLat } from '@/models';
 import { useGeneration } from '@/viewmodels/useGeneration';
 import { useRouteLibrary } from '@/viewmodels/useRouteLibrary';
+import { useCredits } from '@/viewmodels/useCredits';
 import { exportGpx } from '@/services/gpx';
 import { gradeRoute } from '@/lib/grading/contract';
 import {
@@ -14,6 +15,8 @@ import {
   DescribeInput,
   RouteActionBar,
   Grades,
+  CreditIndicator,
+  BuyCreditsPrompt,
 } from '@/components';
 
 const PRAGUE: LngLat = [14.42, 50.08];
@@ -22,8 +25,11 @@ export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const gen = useGeneration();
   const lib = useRouteLibrary();
+  const credits = useCredits();
   const [prompt, setPrompt] = useState('');
   const [fitSignal, setFitSignal] = useState(0);
+  const [showBuyCredits, setShowBuyCredits] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const center = PRAGUE;
 
@@ -47,8 +53,34 @@ export default function DiscoverScreen() {
   async function handleSave() {
     if (route) await lib.save(route);
   }
+
+  /**
+   * The export gate — the loss function's moment of truth.
+   *
+   * One GPX export costs exactly one credit, consumed server-side. If the
+   * consume succeeds we export; if the balance is zero we surface the buy
+   * prompt and export nothing. The app never decides its own credit — the
+   * server does, atomically.
+   */
   async function handleExport() {
-    if (route) await exportGpx(route);
+    if (!route) return;
+    const ok = await credits.consume();
+    if (!ok) {
+      setShowBuyCredits(true);
+      return;
+    }
+    setExporting(true);
+    try {
+      await exportGpx(route);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleBuyCredits() {
+    const url = await credits.buyCredits(5);
+    setShowBuyCredits(false);
+    if (url) await Linking.openURL(url);
   }
 
   return (
@@ -117,12 +149,20 @@ export default function DiscoverScreen() {
             <RouteActionBar
               name={route.idea.name}
               emoji={route.idea.emoji}
-              busy={busy}
+              busy={busy || exporting}
+              trailing={credits.licensed ? <CreditIndicator remaining={credits.remaining} /> : null}
               onRegenerate={() => gen.run({ prompt })}
               onSave={handleSave}
               onExport={handleExport}
               onRefit={() => setFitSignal((n) => n + 1)}
             />
+            {showBuyCredits && (
+              <BuyCreditsPrompt
+                busy={exporting}
+                onBuy={handleBuyCredits}
+                onDismiss={() => setShowBuyCredits(false)}
+              />
+            )}
           </YStack>
         )}
       </YStack>

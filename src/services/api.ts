@@ -58,7 +58,12 @@ export interface AreaCheckResponse {
 
 export interface BillingStatus {
   licensed: boolean;
-  remaining: number | null;
+  remaining: number;
+}
+
+export interface CheckoutResult {
+  session_url: string;
+  session_id: string;
 }
 
 const BASE = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -179,14 +184,55 @@ export async function checkArea(input: {
   return post<AreaCheckResponse>('/area/check', input);
 }
 
+/**
+ * Billing seam — the loss function's client side.
+ *
+ * The app never holds the Stripe secret. It carries only an opaque license key
+ * (see services/licenseKey.ts) and asks the server to grant/check/consume
+ * credits. Every GPX export consumes one credit, validated server-side.
+ *
+ * In demo mode (no backend) the seam returns a seeded balance so the
+ * generate→draw→export loop runs with zero secrets.
+ */
+
 export async function claimCredit(licenseKey: string): Promise<BillingStatus> {
   if (!backendEnabled) return { licensed: true, remaining: 3 };
   return post<BillingStatus>('/billing/claim', { license_key: licenseKey });
 }
 
-export async function polarStatus(licenseKey: string): Promise<BillingStatus> {
+export async function billingStatus(licenseKey: string): Promise<BillingStatus> {
   if (!backendEnabled) return { licensed: true, remaining: 3 };
-  return post<BillingStatus>('/billing/status', { license_key: licenseKey });
+  const res = await fetch(`${BASE}/billing/status?license_key=${encodeURIComponent(licenseKey)}`);
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`/billing/status failed (${res.status}): ${detail}`);
+  }
+  return (await res.json()) as BillingStatus;
+}
+
+/** Consume one credit. Returns ok=false with remaining=0 when balance is zero. */
+export async function consumeCredit(licenseKey: string): Promise<BillingStatus> {
+  if (!backendEnabled) return { licensed: true, remaining: 2 };
+  const res = await fetch(`${BASE}/billing/consume`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ license_key: licenseKey }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`/billing/consume failed (${res.status}): ${detail}`);
+  }
+  const data = (await res.json()) as { ok: boolean; remaining: number };
+  return { licensed: data.ok, remaining: data.remaining };
+}
+
+/** Create a Stripe Checkout Session for `credits` exports. Returns the URL to open. */
+export async function checkoutCredits(
+  licenseKey: string,
+  credits = 5,
+): Promise<CheckoutResult> {
+  if (!backendEnabled) return { session_url: '', session_id: 'demo' };
+  return post<CheckoutResult>('/billing/checkout', { license_key: licenseKey, credits });
 }
 
 /** Namespace form for callers that prefer `api.describe(...)`. */
@@ -195,5 +241,7 @@ export const api = {
   describe,
   checkArea,
   claimCredit,
-  polarStatus,
+  billingStatus,
+  consumeCredit,
+  checkoutCredits,
 };
