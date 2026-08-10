@@ -6,16 +6,17 @@
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "web": "expo start --web",
     "prebuild": "expo prebuild",
-    "convex": "convex dev",
-    "seed": "convex run seed:run",
+    "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "check": "npm run lint && npm run typecheck && npm test",
+    "test": "vitest run",
+    "factory": "node --experimental-strip-types tasks/factory.ts"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@tamagui/config": "^1.135.0",
-    "convex": "^1.27.0",
     "expo": "~56.0.12",
     "expo-constants": "~18.0.0",
     "expo-crypto": "~15.0.0",

@@ -1,38 +1,48 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { useQuery } from 'convex/react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { YStack, XStack, Button, Text } from 'tamagui';
-import { api } from '@convex/_generated/api';
 import type { LngLat } from '@/models';
 import { useGeneration } from '@/viewmodels/useGeneration';
 import { useRouteLibrary } from '@/viewmodels/useRouteLibrary';
 import { exportGpx } from '@/services/gpx';
+import { gradeRoute } from '@/lib/grading/contract';
 import {
   GhostMap,
   ModeSwitcher,
   NeighborhoodPicker,
   DescribeInput,
   RouteActionBar,
+  Grades,
 } from '@/components';
 
 const PRAGUE: LngLat = [14.42, 50.08];
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
-  const neighborhoods = useQuery(api.neighborhoods.list);
   const gen = useGeneration();
   const lib = useRouteLibrary();
   const [prompt, setPrompt] = useState('');
   const [fitSignal, setFitSignal] = useState(0);
 
-  const center = useMemo<LngLat>(() => {
-    const match = neighborhoods?.find((n) => n.slug === gen.state.neighborhoodSlug);
-    return match ? ([match.center[0], match.center[1]] as LngLat) : PRAGUE;
-  }, [neighborhoods, gen.state.neighborhoodSlug]);
+  const center = PRAGUE;
 
   const route = gen.state.route;
   const busy = gen.state.status === 'generating';
+  const grades = useMemo(
+    () =>
+      route
+        ? gradeRoute({
+            isLoop: route.grading.isLoop,
+            shapeIsClosed: route.grading.shapeIsClosed,
+            distanceKm: route.grading.distanceKm,
+            targetKm: route.grading.targetDistanceKm,
+            bestEffort: route.grading.bestEffort,
+            repeatRatio: route.grading.repeatRatio,
+          })
+        : null,
+    [route],
+  );
 
   async function handleSave() {
     if (route) await lib.save(route);
@@ -63,7 +73,7 @@ export default function DiscoverScreen() {
         {gen.state.mode === 'generate' ? (
           <YStack gap="$3">
             <NeighborhoodPicker
-              neighborhoods={neighborhoods ?? []}
+              neighborhoods={[]}
               selected={gen.state.neighborhoodSlug}
               onSelect={gen.selectNeighborhood}
             />
@@ -72,8 +82,8 @@ export default function DiscoverScreen() {
               backgroundColor="$ghostLine"
               color="$ghostInk"
               fontWeight="800"
-              disabled={!gen.canStart || busy}
-              opacity={!gen.canStart || busy ? 0.5 : 1}
+              disabled={busy}
+              opacity={busy ? 0.5 : 1}
               onPress={() => gen.run({})}
             >
               {busy ? 'Summoning…' : 'Summon a ghost route'}
@@ -101,16 +111,19 @@ export default function DiscoverScreen() {
           </Text>
         )}
 
-        {gen.state.status === 'success' && route && (
-          <RouteActionBar
-            name={route.idea.name}
-            emoji={route.idea.emoji}
-            busy={busy}
-            onRegenerate={() => gen.run({ prompt })}
-            onSave={handleSave}
-            onExport={handleExport}
-            onRefit={() => setFitSignal((n) => n + 1)}
-          />
+        {gen.state.status === 'success' && route && grades && (
+          <YStack gap="$2">
+            <Grades grades={grades} />
+            <RouteActionBar
+              name={route.idea.name}
+              emoji={route.idea.emoji}
+              busy={busy}
+              onRegenerate={() => gen.run({ prompt })}
+              onSave={handleSave}
+              onExport={handleExport}
+              onRefit={() => setFitSignal((n) => n + 1)}
+            />
+          </YStack>
         )}
       </YStack>
     </YStack>

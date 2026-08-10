@@ -17,6 +17,15 @@ const route: GhostRoute = {
   ],
   bbox: [14.42, 50.08, 14.44, 50.09],
   distanceMeters: 2500,
+  grading: {
+    distanceKm: 2.5,
+    durationMinutes: 30,
+    targetDistanceKm: null,
+    bestEffort: false,
+    repeatRatio: 0.1,
+    isLoop: true,
+    shapeIsClosed: true,
+  },
 };
 
 describe('toGpx', () => {

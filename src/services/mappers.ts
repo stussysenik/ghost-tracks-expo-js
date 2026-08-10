@@ -1,6 +1,14 @@
-import type { BoundingBox, GhostRoute, LngLat, SavedRoute, ShapeCategory } from '@/models';
+import type {
+  BoundingBox,
+  GhostRoute,
+  GradingSignals,
+  LngLat,
+  SavedRoute,
+  ShapeCategory,
+} from '@/models';
+import type { Coordinate, DescribeResponse } from './api';
 
-/** Shape of the value returned by the generate/describe Convex actions. */
+/** Raw routed result returned by the describe flow (backend or demo). */
 export interface RouteActionResult {
   idea: {
     name: string;
@@ -13,10 +21,38 @@ export interface RouteActionResult {
   bbox: number[];
   distanceMeters: number;
   neighborhoodSlug: string;
+  grading: GradingSignals;
 }
 
 const toLngLat = (a: number[]): LngLat => [a[0], a[1]];
 
+const toCoord = (c: Coordinate): LngLat => [c.lng, c.lat];
+
+export function describeToGhostRoute(r: DescribeResponse, neighborhoodSlug: string): GhostRoute {
+  return {
+    idea: {
+      name: r.shape.name,
+      emoji: r.shape.emoji,
+      category: 'geometric',
+      controlPoints: r.shape.control_points.map(toCoord),
+      neighborhoodSlug,
+    },
+    coordinates: r.routed_coordinates.map(toLngLat),
+    bbox: [r.bbox.min_lng, r.bbox.min_lat, r.bbox.max_lng, r.bbox.max_lat] as unknown as BoundingBox,
+    distanceMeters: r.distance_km * 1000,
+    grading: {
+      distanceKm: r.distance_km,
+      durationMinutes: r.duration_minutes,
+      targetDistanceKm: r.target_distance_km,
+      bestEffort: r.best_effort,
+      repeatRatio: r.repeat_ratio,
+      isLoop: r.is_loop,
+      shapeIsClosed: r.shape_is_closed,
+    },
+  };
+}
+
+/** Keep the legacy name working for any caller still shaped on Convex output. */
 export function toGhostRoute(r: RouteActionResult): GhostRoute {
   return {
     idea: {
@@ -29,6 +65,7 @@ export function toGhostRoute(r: RouteActionResult): GhostRoute {
     coordinates: r.coordinates.map(toLngLat),
     bbox: r.bbox as unknown as BoundingBox,
     distanceMeters: r.distanceMeters,
+    grading: r.grading,
   };
 }
 
@@ -74,6 +111,15 @@ export function savedRouteToGhost(s: SavedRoute): GhostRoute {
     coordinates: s.coordinates,
     bbox: s.bbox,
     distanceMeters: s.distanceMeters,
+    grading: {
+      distanceKm: s.distanceMeters / 1000,
+      durationMinutes: Math.round((s.distanceMeters / 1000) * 12),
+      targetDistanceKm: null,
+      bestEffort: false,
+      repeatRatio: 0,
+      isLoop: false,
+      shapeIsClosed: false,
+    },
   };
 }
 
