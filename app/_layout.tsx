@@ -6,14 +6,14 @@ import config from '../tamagui.config';
 
 export default function RootLayout() {
   return (
-    <TamaguiProvider config={config} defaultTheme="dark">
-      <Theme name="dark">
+    <TamaguiProvider config={config} defaultTheme="ghost-light">
+      <Theme name="ghost-light">
         <SafeAreaProvider>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: '#0B0B0F' },
+              contentStyle: { backgroundColor: '#F4F4F6' },
             }}
           >
             <Stack.Screen name="(tabs)" />

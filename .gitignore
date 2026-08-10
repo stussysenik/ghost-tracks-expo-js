@@ -28,6 +28,9 @@ android/
 # Testing
 coverage/
 
+# FlowDeck
+.flowdeck/
+
 # Misc
 .DS_Store
 npm-debug.*

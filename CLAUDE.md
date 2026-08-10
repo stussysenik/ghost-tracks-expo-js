@@ -103,3 +103,55 @@ route.
   and delegate broad fan-out reads to subagents so their dumps stay out of the
   main context. If a task genuinely needs more than 200k, decompose it into
   smaller verifiable steps — never keep piling context into one run.
+
+## 12. The visual is the deliverable — run loop & invariants
+
+A spinner is not a product. The task is not "done" when Metro serves a bundle —
+it is done when the **functional UI is visible and interactive on the simulator**.
+The build/run/verify loop is a FlowDeck loop (`CLAUDE.md` global: flowdeck is the
+default for all simulator and Xcode operations — never `xcrun simctl`):
+
+1. `flowdeck run` — build + install + launch on the saved simulator
+   ("Diamond Automation 18.6", iOS 18.6). This is a long native build on the
+   first run; subsequent runs are incremental.
+2. Metro must be serving on `localhost:8081` (`npx expo start --dev-client`).
+   The app fetches `.expo/.virtual-metro-entry.bundle`. Black screen or
+   "Loading the magic..." forever = a JS bundle crash, not a native failure.
+3. Open a UI session and **look**: `flowdeck ui simulator session start -S
+   "Diamond Automation 18.6" --json`, read `latest.jpg`. If it shows the home
+   screen, tap the "Ghost Tracks" icon. If a location prompt appears, allow it.
+   The working state is: map rendering, mode switcher, describe input, the neon
+   "Summon a ghost route" button, and grade badges.
+4. Drive it: tap "Library" tab, switch modes, tap Summon. A surface that does
+   not respond to touch is a defect.
+
+### Load-bearing dependency invariants (break these and the bundle crashes)
+
+These were earned by debugging a black-screen-to-live recovery. They are not
+opinions — violating them silently ships a non-rendering app:
+
+- **`@tamagui/web` MUST be a single hoisted instance.** 37 nested copies (the
+  default npm layout) create multiple runtime theme contexts → Tamagui crashes
+  with "Can't find Tamagui configuration." After any `npm install`, verify:
+  `find node_modules -path '*/@tamagui/web/package.json' | wc -l` must be `1`,
+  and that one must be at `node_modules/@tamagui/web` (not nested). If not,
+  hoist a copy to root and delete the nested duplicates. The version must match
+  tamagui's (currently 1.144.4).
+- **`babel-preset-expo` must resolve at the root.** Metro's transformer worker
+  resolves it from the project root; if it's only nested under
+  `node_modules/expo/node_modules/`, the worker crashes with "Cannot find module
+  'babel-preset-expo'" and `_transformer` stays undefined → every bundle 500s.
+  Hoist it to `node_modules/babel-preset-expo` if missing.
+- **`react-native-worklets` must be present.** Native side (New Architecture)
+  needs it; a pruned tree breaks the native build.
+- **Plain `npm install`** (no `--legacy-peer-deps`, no `npm ci` against a stale
+  lockfile). `--legacy-peer-deps` prunes transitive deps the app needs; a stale
+  lockfile makes `npm ci` fail. If `node_modules` is corrupted, `rm -rf
+  node_modules package-lock.json && npm install` is the reset.
+
+### Demo mode needs zero secrets
+
+The app runs the full generate→draw→export loop on seeded data when
+`EXPO_PUBLIC_BACKEND_URL` is unset. `CEREBRAS_API_KEY` in `.env.local` is a
+**backend** secret — it is NOT bundled into the client. Do not block the visual
+on backend keys; demo mode proves the product without them.

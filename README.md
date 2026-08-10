@@ -1,69 +1,97 @@
-# 👻 Ghost Tracks (Mobile)
+# 👻 Ghost Tracks (Mobile & Web)
 
-Discover hidden shapes in city streets. Pick a neighborhood or describe a shape
-("a fox"), and Ghost Tracks proposes a recognizable figure, snaps it onto the
-real street network, and draws the **ghost line** on the map. Export GPX, follow
-the line, post the art.
+Discover hidden shapes in city streets. Pick a neighborhood, describe a shape ("a fox"), or draw on the map. Ghost Tracks proposes a recognizable figure, snaps it onto the real street network with measured precision, and draws the **ghost line** on the map. Export GPX, follow the line, post the art.
 
-This is a **mobile-native rebuild** of the original
-[ghost-tracks](https://github.com/stussysenik/ghost-tracks) web app — the
-Rust/WASM + Python CV geometry pipeline is replaced by an LLM for shape ideation
-plus a routing API for street-snapping, orchestrated entirely inside Convex.
+Ghost Tracks 1.0.0 is a mobile-native & web application engineered with local-first persistence, XState state machines, honest route contract grading, live GPS run tracking, and measured routing.
 
-## Stack
-- **Expo** (React Native, TypeScript) + **Expo Router**
-- **Tamagui** UI (dark, discrete, shape-first)
-- **react-native-maps** (Google provider)
-- **Convex** backend (schema, queries, mutations, actions)
-- **NVIDIA NIM** for shape ideation · **Google Directions** for snapping
+---
 
-## Architecture (MVC / clean)
+## 🌟 Key Features
+
+- **Shape Ideation & Freehand Drawing**: Describe a shape via AI prompt or draw freehand directly on the interactive map with real-time geometric evaluation feedback.
+- **Measured Street-Snapping**: Snaps abstract geometry to actual street graphs with loop-closure, distance honesty, and low repeat ratio verification.
+- **Honest Contract Badges**: Visual badges for loop closure, distance target match (`best_effort`), and repeat ratio backed by an empirical evaluation engine.
+- **Live Run Tracking**: Active GPS tracking with live breadcrumbs, distance, pace, and on-wrist readback stats.
+- **Local-First Library**: Instant, offline route library powered by `AsyncStorage` + anonymous `deviceId` — zero mandatory sign-in.
+- **Stripe & Polar Billing Gate**: GPX export gated on user export credits.
+- **Tamagui Design System**: Discrete, shape-first UI with dual `ghost-light` and `ghost-dark` theme maps and tokenized styling.
+
+---
+
+## 🛠️ Stack & Architecture
+
+- **Framework**: [Expo](https://expo.dev) (React Native, TypeScript) + [Expo Router](https://docs.expo.dev/router/introduction/)
+- **State Management**: [XState 5](https://stately.ai/docs/xstate) (generation, location, run tracking state machines) + React hooks
+- **UI & Design System**: [Tamagui v4](https://tamagui.dev) (`ghost-light` & `ghost-dark` themes, `$ghost*` tokens)
+- **Maps**: `react-native-maps` (Google / Mapbox map rendering)
+- **Backend & Services**: Measured FastAPI engine (OSM-graph routing, geometry eval engine, vision judge) with offline/demo mode fallback
+- **Testing & Tooling**: Vitest, Oxlint, TypeScript strict mode, software factory packet harness (`tasks/factory.ts`)
+
+### Directory Structure (Clean / Layered Architecture)
 ```
 src/
-  models/      Pure domain types & geometry (no I/O, no React)
-  services/    Convex client, device id, GPX, mappers
-  viewmodels/  Generation state machine + hooks (orchestration)
-  components/  Tamagui presentational components
-app/           Expo Router screens (Views)
-convex/        Backend — schema, queries, mutations, actions, providers
-openspec/      Specs: project.md + the mvp-mobile-rebuild change
+  models/      Pure domain types, shape DSL & geo math (no I/O, no React)
+  services/    API client, device ID, GPX exporter, export credit gate
+  viewmodels/  XState machines & hooks (generation, location, run tracking)
+  components/  Tamagui presentational components & map drawing controls
+  lib/         Geometry eval engine, shape fitting, drawing & run stats
+app/           Expo Router screens & tabs (Views)
+openspec/      Canonical specs & change proposals (ghost-tracks-1.0.0)
+tasks/         Software factory packet harness & verification protocols
 ```
-Dependency rule: `app → viewmodels → services → models`. `models` has no deps.
 
-> **Product rule:** the UI shows no distance, time, pace, or turn-by-turn. "Follow
-> the line." Distance is computed only for the GPX file.
+*Dependency rule*: `app → viewmodels → services → models`. `models` and `lib` are pure with no I/O dependencies.
 
-## Getting started
+> **Product Rule:** The generator UI hides distance, time, and pace. "Follow the line." Measured distance and honest contract badges are displayed only to verify route quality and format GPX files. Live pace/distance appear during active run tracking.
+
+---
+
+## 🚀 Getting Started
+
 ```bash
+# 1. Install dependencies
 npm install
 
-# 1) Backend: provision a Convex dev deployment (prints EXPO_PUBLIC_CONVEX_URL).
-npx convex dev            # leave running; writes .env.local
-npm run seed              # seed Prague neighborhoods + shape templates
+# 2. Run in Demo Mode (zero secrets required)
+# Runs the full generate → draw → export loop using local demo fallbacks and seeded shapes
+npx expo start
 
-# 2) (optional) real AI + routing — without these the app runs in demo mode
-npx convex env set NIM_API_KEY nvapi-...
-npx convex env set GOOGLE_MAPS_API_KEY ...
-
-# 3) App: react-native-maps needs a dev client (not Expo Go).
-cp .env.example .env.local   # fill in the EXPO_PUBLIC_* keys
+# 3. Development Client / Native iOS & Android
 npx expo prebuild
-npm run ios                  # or: npm run android
+npm run ios        # or: npm run android
 ```
 
-### Demo mode
-With no `NIM_API_KEY` / `GOOGLE_MAPS_API_KEY` set in Convex, the app still works
-end-to-end: it uses seeded shape templates and draws straight lines between the
-shape's anchor points. Add the keys to get AI ideation + street-snapped routes.
-
-## Tests
+### 🗝️ Backend & Environment Setup
+To connect to the live measured backend or external routing/AI providers, configure `.env.local`:
 ```bash
-npm run typecheck   # tsc --noEmit
-npm test            # vitest: geo math, GPX serialization, generation machine
+EXPO_PUBLIC_BACKEND_URL=https://your-backend-api.com
 ```
 
-## Specs
-See [`openspec/`](./openspec): `project.md` for conventions, and
-`changes/mvp-mobile-rebuild/` for the proposal, design, tasks, and the five
-capability specs (shape-ideation, route-snapping, map-discovery, route-library,
-gpx-export).
+---
+
+## 🧪 Verification & Tests
+
+Run the full verification suite (linting, typechecking, vitest unit tests, and factory packet validation):
+
+```bash
+./verify.sh
+```
+
+Or run individual gates:
+
+```bash
+npm run lint        # Oxlint
+npm run typecheck   # TypeScript noEmit
+npm test            # Vitest unit test suite (15 test files, 132+ tests)
+npm run factory     # Validate task packets & OpenSpec specs
+```
+
+---
+
+## 📖 Specifications
+
+See [`openspec/`](./openspec) for complete architectural documentation:
+- `project.md`: Code conventions and stack invariants
+- `specs/`: Canonical specs for backend integration, honest grading, route snapping, GPX export, run tracking, billing, and state machines
+- `changes/ghost-tracks-1.0.0/`: Detailed proposal, design, and task verification packets for the 1.0.0 release
+
