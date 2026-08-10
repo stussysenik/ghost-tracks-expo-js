@@ -1,6 +1,8 @@
 import { useCallback, useReducer } from 'react';
 import { api } from '@/services/api';
 import { describeToGhostRoute } from '@/services/mappers';
+import type { BoundingBox } from '@/models';
+import { DEMO_NEIGHBORHOODS } from '@/models/neighborhoods';
 import {
   canStart,
   genReducer,
@@ -21,12 +23,29 @@ export function useGeneration() {
     (slug: string) => dispatch({ type: 'SELECT_NEIGHBORHOOD', slug }),
     [],
   );
+  const selectSport = useCallback(
+    (sport: typeof state.sport) => dispatch({ type: 'SELECT_SPORT', sport }),
+    [],
+  );
   const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
 
   const run = useCallback(
     async (input: { ideaIndex?: number; prompt?: string }) => {
       dispatch({ type: 'START' });
       try {
+        if (state.mode === 'generate') {
+          // Sport-aware summon: pick the sport's natural shape, fit it to the
+          // chosen neighborhood (demo bbox when none chosen yet).
+          const hood = DEMO_NEIGHBORHOODS.find((n) => n.slug === state.neighborhoodSlug);
+          const bbox: BoundingBox = hood?.bbox ?? DEMO_NEIGHBORHOODS[0].bbox;
+          const route = await api.generate({
+            sport: state.sport,
+            bbox,
+            neighborhoodSlug: hood?.slug ?? DEMO_NEIGHBORHOODS[0].slug,
+          });
+          dispatch({ type: 'RESOLVE', route });
+          return;
+        }
         const description = input.prompt?.trim() || 'a friendly loop';
         const result = await api.describe({ description });
         dispatch({
@@ -37,7 +56,7 @@ export function useGeneration() {
         dispatch({ type: 'REJECT', error: e instanceof Error ? e.message : 'Generation failed' });
       }
     },
-    [state.neighborhoodSlug],
+    [state.mode, state.sport, state.neighborhoodSlug],
   );
 
   return {
@@ -45,6 +64,7 @@ export function useGeneration() {
     canStart: canStart(state),
     setMode,
     selectNeighborhood,
+    selectSport,
     run,
     reset,
   };

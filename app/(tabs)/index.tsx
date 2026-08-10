@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { YStack, XStack, Button, Text } from 'tamagui';
 import type { BoundingBox, LngLat } from '@/models';
 import { bboxOf, padBbox } from '@/models/geo';
+import { DEMO_NEIGHBORHOODS } from '@/models/neighborhoods';
+import type { Neighborhood } from '@/models/neighborhood';
 import { useGeneration } from '@/viewmodels/useGeneration';
 import { useRouteLibrary } from '@/viewmodels/useRouteLibrary';
 import { useCredits } from '@/viewmodels/useCredits';
@@ -16,6 +18,7 @@ import {
   type GhostMapHandle,
   ModeSwitcher,
   NeighborhoodPicker,
+  SportPicker,
   DescribeInput,
   RouteActionBar,
   Grades,
@@ -50,6 +53,14 @@ export default function DiscoverScreen() {
   useEffect(() => {
     if (gen.state.mode !== 'draw') drawing.reset();
   }, [gen.state.mode, drawing]);
+
+  // A new user lands in generate mode with no neighborhood chosen — default to
+  // the first so the picker shows an active chip and Summon is usable immediately.
+  useEffect(() => {
+    if (gen.state.mode === 'generate' && !gen.state.neighborhoodSlug) {
+      gen.selectNeighborhood(DEMO_NEIGHBORHOODS[0].slug);
+    }
+  }, [gen.state.mode, gen.state.neighborhoodSlug, gen]);
   const grades = useMemo(
     () =>
       route
@@ -158,8 +169,13 @@ export default function DiscoverScreen() {
           />
         ) : gen.state.mode === 'generate' ? (
           <YStack gap="$3">
+            <SportPicker selected={gen.state.sport} onSelect={gen.selectSport} />
             <NeighborhoodPicker
-              neighborhoods={[]}
+              neighborhoods={DEMO_NEIGHBORHOODS.map((n: Neighborhood) => ({
+                slug: n.slug,
+                label: n.label,
+                icon: n.icon,
+              }))}
               selected={gen.state.neighborhoodSlug}
               onSelect={gen.selectNeighborhood}
             />
@@ -168,8 +184,8 @@ export default function DiscoverScreen() {
               backgroundColor="$ghostLine"
               color="$ghostInk"
               fontWeight="800"
-              disabled={busy}
-              opacity={busy ? 0.5 : 1}
+              disabled={busy || !gen.canStart}
+              opacity={busy || !gen.canStart ? 0.5 : 1}
               onPress={() => gen.run({})}
             >
               {busy ? 'Summoning…' : 'Summon a ghost route'}

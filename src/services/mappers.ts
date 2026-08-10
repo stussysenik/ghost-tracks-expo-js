@@ -6,7 +6,7 @@ import type {
   SavedRoute,
   ShapeCategory,
 } from '@/models';
-import type { Coordinate, DescribeResponse } from './api';
+import type { BoundingBox as ApiBoundingBox, Coordinate, DescribeResponse } from './api';
 
 /** Raw routed result returned by the describe flow (backend or demo). */
 export interface RouteActionResult {
@@ -38,7 +38,7 @@ export function describeToGhostRoute(r: DescribeResponse, neighborhoodSlug: stri
       neighborhoodSlug,
     },
     coordinates: r.routed_coordinates.map(toLngLat),
-    bbox: [r.bbox.min_lng, r.bbox.min_lat, r.bbox.max_lng, r.bbox.max_lat] as unknown as BoundingBox,
+    bbox: [r.bbox.min_lng, r.bbox.min_lat, r.bbox.max_lng, r.bbox.max_lat] as BoundingBox,
     distanceMeters: r.distance_km * 1000,
     grading: {
       distanceKm: r.distance_km,

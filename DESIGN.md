@@ -79,8 +79,12 @@ this stack, bottom-up, over a full-screen `GhostMap`:
 2. **Bottom sheet** (`$ghostSurface` family, `$8` top radius) — the dock:
    - `ModeSwitcher` — **Generate / Describe / Draw** pill toggle (`$ghostLine`
      active).
-   - **Generate mode** (default): `NeighborhoodPicker` + the neon **"Summon a
-     ghost route"** button (`$ghostLine` fill, `$ghostInk` text, weight 800).
+   - **Generate mode** (default): `SportPicker` (running / cycling / hiking /
+     trail / walking — shapes the kind of route summoned) → `NeighborhoodPicker`
+     (seeded demo neighborhoods) → the neon **"Summon a ghost route"** button
+     (`$ghostLine` fill, `$ghostInk` text, weight 800). Generation is sport-aware:
+     candidates are scored by `sportFitScore` + `scoreShape` and the best is
+     fitted to the chosen neighborhood.
    - **Describe mode**: `DescribeInput` text field → submits the prompt.
    - **Draw mode**: `DrawOverlay` (transparent `PanResponder` surface over the
      map) captures a freehand stroke; a live **S / A / B / C** badge renders
@@ -104,7 +108,7 @@ not render yet.
 
 ### Component inventory (`src/components`)
 
-`GhostMap · ModeSwitcher · NeighborhoodPicker · DescribeInput ·
+`GhostMap · ModeSwitcher · SportPicker · NeighborhoodPicker · DescribeInput ·
 RouteActionBar · Grades · CreditIndicator · BuyCreditsPrompt · DrawOverlay ·
 DrawPanel` — each a dumb surface that renders data and dispatches intents.
 Generation state lives in `@/viewmodels/useGeneration`; drawing state in
@@ -112,6 +116,8 @@ Generation state lives in `@/viewmodels/useGeneration`; drawing state in
 Grading runs in `@/lib/grading/contract` (a pure function, the only place
 measured distance is allowed to surface — see Law 2). The drawing→score→route
 seam lives in `@/lib/shape/draw` (pure: screen px → normalized → `GhostRoute`).
+The sport-aware candidate generator lives in `@/lib/shape/generate` (pure,
+seedable); `@/lib/shape/fit` fits a generated expr into a real bbox.
 
 ### Demo mode — zero secrets
 

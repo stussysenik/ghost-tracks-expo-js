@@ -5,6 +5,12 @@
  * is unset the module returns seeded/demo values so the generate→draw→export
  * loop runs with zero secrets (see backend-integration + demo-mode specs).
  */
+import type { BoundingBox as GeoBoundingBox } from '@/models/geo';
+import type { GhostRoute } from '@/models';
+import type { Sport } from '@/models/shape';
+import { SPORT_PROFILES } from '@/models/shape';
+import { generateForSport } from '@/lib/shape/generate';
+import { fitExprToGhostRoute } from '@/lib/shape/fit';
 
 export interface Coordinate {
   lng: number;
@@ -164,6 +170,62 @@ export async function generateIdeas(input: {
   });
 }
 
+/**
+ * Sport-aware generation — the "summon" seam.
+ *
+ * In demo mode it generates candidate shapes biased to the sport's natural
+ * geometry (loops for running, open tours for hiking), scores each by sport fit
+ * + the eval engine, and returns the best one fitted to `bbox`. The backend
+ * branch would call `/generate` and route the winning idea; the surface — a
+ * scored, drawable GhostRoute — is identical, so the viewmodel is unchanged.
+ */
+export async function generate(input: {
+  sport: Sport;
+  bbox: GeoBoundingBox;
+  count?: number;
+  seed?: number;
+  neighborhoodSlug?: string;
+}): Promise<GhostRoute> {
+  if (!backendEnabled) {
+    const seed = input.seed ?? (Date.now() & 0xffff);
+    const candidates = generateForSport(input.sport, input.count ?? 3, seed);
+    const best = candidates[0];
+    return fitExprToGhostRoute(best.expr, input.bbox, {
+      name: `${best.label}`,
+      emoji: SPORT_PROFILES[input.sport].icon,
+      neighborhoodSlug: input.neighborhoodSlug ?? 'demo',
+    });
+  }
+  const ideas = await generateIdeas({
+    target_distance_km: SPORT_PROFILES[input.sport].typicalDistanceKm[0],
+    neighborhood: input.neighborhoodSlug,
+    count: input.count,
+  });
+  const idea = ideas.ideas[0] ?? DEMO_IDEAS[0];
+  const coordinates = idea.control_points.map((c) => [c.lng, c.lat] as const);
+  return {
+    idea: {
+      name: idea.name,
+      emoji: idea.emoji,
+      category: 'creature',
+      controlPoints: coordinates,
+      neighborhoodSlug: input.neighborhoodSlug ?? 'demo',
+    },
+    coordinates,
+    bbox: [ideas.bbox.min_lng, ideas.bbox.min_lat, ideas.bbox.max_lng, ideas.bbox.max_lat] as unknown as GeoBoundingBox,
+    distanceMeters: idea.estimated_distance_km * 1000,
+    grading: {
+      distanceKm: idea.estimated_distance_km,
+      durationMinutes: Math.round(idea.estimated_distance_km * 12),
+      targetDistanceKm: null,
+      bestEffort: false,
+      repeatRatio: 0.12,
+      isLoop: true,
+      shapeIsClosed: true,
+    },
+  };
+}
+
 export async function describe(input: {
   description: string;
   center?: Coordinate;
@@ -238,6 +300,7 @@ export async function checkoutCredits(
 /** Namespace form for callers that prefer `api.describe(...)`. */
 export const api = {
   generateIdeas,
+  generate,
   describe,
   checkArea,
   claimCredit,

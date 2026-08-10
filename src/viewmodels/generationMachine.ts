@@ -1,4 +1,5 @@
 import type { GhostRoute } from '@/models';
+import type { Sport } from '@/models/shape';
 
 /**
  * Pure generation state machine (port of the original XState flow):
@@ -12,6 +13,7 @@ export type GenStatus = 'idle' | 'selectingShape' | 'generating' | 'success' | '
 export interface GenState {
   status: GenStatus;
   mode: GenMode;
+  sport: Sport;
   neighborhoodSlug: string | null;
   route: GhostRoute | null;
   error: string | null;
@@ -19,6 +21,7 @@ export interface GenState {
 
 export type GenEvent =
   | { type: 'SET_MODE'; mode: GenMode }
+  | { type: 'SELECT_SPORT'; sport: Sport }
   | { type: 'SELECT_NEIGHBORHOOD'; slug: string }
   | { type: 'START' }
   | { type: 'RESOLVE'; route: GhostRoute }
@@ -28,6 +31,7 @@ export type GenEvent =
 export const initialGenState: GenState = {
   status: 'idle',
   mode: 'generate',
+  sport: 'running',
   neighborhoodSlug: null,
   route: null,
   error: null,
@@ -36,7 +40,9 @@ export const initialGenState: GenState = {
 export function genReducer(state: GenState, event: GenEvent): GenState {
   switch (event.type) {
     case 'SET_MODE':
-      return { ...initialGenState, mode: event.mode };
+      return { ...initialGenState, mode: event.mode, sport: state.sport };
+    case 'SELECT_SPORT':
+      return { ...state, sport: event.sport };
     case 'SELECT_NEIGHBORHOOD':
       return { ...state, neighborhoodSlug: event.slug, status: 'selectingShape' };
     case 'START':
