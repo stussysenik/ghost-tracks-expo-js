@@ -83,3 +83,6 @@ export is billable, and whose library works offline on day one.
 - Migration: the Convex service layer is replaced wholesale; the clean MVC
   seam (viewmodels → services → models) means nothing above `services/` changes
   except swapping `useAction`/`useQuery` for `await api.*`.
+- Specs: the canonical spec set (merged mvp + 1.0.0) now lives in
+  `openspec/specs/`; the superseded `mvp-mobile-rebuild` change is archived at
+  `openspec/changes/archive/mvp-mobile-rebuild/`.

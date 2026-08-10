@@ -42,8 +42,8 @@ never as the target rounded into place.
 
 ### Requirement: App and scoreboard share one grading rule
 
-The grading rule used by the app's badges and the backend's eval scoreboard
-SHALL be the same function, so a regression in one is a regression in the other.
+The app badges and the backend eval scoreboard SHALL use the same grading
+function, so a regression in one is a regression in the other.
 
 #### Scenario: Shared rule
 
