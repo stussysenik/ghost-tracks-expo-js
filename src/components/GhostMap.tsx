@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Polyline, type LatLng } from 'react-native-maps';
 import type { LngLat } from '@/models';
+import { bboxOf } from '@/models/geo';
 
 interface Props {
   coordinates: LngLat[] | null;
@@ -10,8 +11,6 @@ interface Props {
   /** Bump this to re-fit the camera to the current route. */
   fitSignal: number;
 }
-
-const EDGE_PADDING = { top: 80, right: 60, bottom: 220, left: 60 };
 
 function toLatLng([lng, lat]: LngLat): LatLng {
   return { latitude: lat, longitude: lng };
@@ -41,10 +40,22 @@ export const GhostMap = forwardRef<GhostMapHandle, Props>(function GhostMap(
 
   useEffect(() => {
     if (!coordinates || coordinates.length < 2) return;
-    mapRef.current?.fitToCoordinates(coordinates.map(toLatLng), {
-      edgePadding: EDGE_PADDING,
-      animated: true,
-    });
+    // Explicit region instead of fitToCoordinates: MKMapView's internal
+    // fitting stalls Apple Maps tile loading on the simulator after a
+    // city-to-city jump (blank grid). A plain region set does not.
+    const [minLng, minLat, maxLng, maxLat] = bboxOf(coordinates);
+    const latitudeDelta = (maxLat - minLat) * 1.6 || 0.02;
+    const longitudeDelta = (maxLng - minLng) * 1.6 || 0.02;
+    mapRef.current?.animateToRegion(
+      {
+        // Bias the center upward so the line clears the bottom sheet.
+        latitude: (minLat + maxLat) / 2 + latitudeDelta * 0.1,
+        longitude: (minLng + maxLng) / 2,
+        latitudeDelta,
+        longitudeDelta,
+      },
+      0,
+    );
   }, [coordinates, fitSignal]);
 
   return (
