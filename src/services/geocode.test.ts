@@ -46,6 +46,18 @@ describe('searchPlaces', () => {
     expect(await searchPlaces('berlin')).toEqual([]);
   });
 
+  it('clamps a city-wide hit to a runnable summon area', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [
+        hit({ place_id: 789, name: 'Berlin', boundingbox: ['52.34', '52.66', '13.09', '13.75'] }),
+      ],
+    }));
+    const [berlin] = await searchPlaces('berlin');
+    const spanKm = (berlin.bbox[3] - berlin.bbox[1]) * 111.32;
+    expect(spanKm).toBeLessThanOrEqual(5.01);
+  });
+
   it('drops malformed hits instead of throwing', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,

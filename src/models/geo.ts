@@ -73,6 +73,21 @@ export function bboxCenter(bbox: BoundingBox): LngLat {
   return [(minLng + maxLng) / 2, (minLat + maxLat) / 2];
 }
 
+/**
+ * Cap a bbox's span at `maxSpanKm`, shrinking it to a centered window. A
+ * city-wide search hit ("Berlin") must become a runnable summon area, not a
+ * 60 km monster — small bboxes pass through untouched.
+ */
+export function clampBboxSpanKm(bbox: BoundingBox, maxSpanKm: number): BoundingBox {
+  const [minLng, minLat, maxLng, maxLat] = bbox;
+  const centerLng = (minLng + maxLng) / 2;
+  const centerLat = (minLat + maxLat) / 2;
+  const kmPerDegLng = (111.32 * Math.cos((centerLat * Math.PI) / 180)) || 1e-9;
+  const halfLat = Math.min((maxLat - minLat) / 2, maxSpanKm / 2 / 111.32);
+  const halfLng = Math.min((maxLng - minLng) / 2, maxSpanKm / 2 / kmPerDegLng);
+  return [centerLng - halfLng, centerLat - halfLat, centerLng + halfLng, centerLat + halfLat];
+}
+
 const toRad = (d: number) => (d * Math.PI) / 180;
 
 /** Haversine distance in meters between two [lng, lat] points. */

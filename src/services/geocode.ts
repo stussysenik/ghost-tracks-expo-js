@@ -6,6 +6,10 @@
  * results resolve to [] — the seeded chips remain the offline floor.
  */
 import type { Neighborhood } from '@/models/neighborhood';
+import { clampBboxSpanKm } from '@/models/geo';
+
+/** A summon area is a runnable window, never a whole city. */
+const MAX_AREA_SPAN_KM = 5;
 
 interface NominatimHit {
   place_id: number;
@@ -61,7 +65,7 @@ function toNeighborhood(hit: NominatimHit): Neighborhood | null {
     label,
     icon: '📍',
     center: [lng, lat],
-    bbox: [west, south, east, north],
+    bbox: clampBboxSpanKm([west, south, east, north], MAX_AREA_SPAN_KM),
     seedCity: a.city ?? a.town ?? a.village ?? a.municipality ?? a.state ?? a.country ?? label,
   };
 }
