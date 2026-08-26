@@ -2,14 +2,20 @@
 
 Discover hidden shapes in city streets. Pick a neighborhood, describe a shape ("a fox"), or draw on the map. Ghost Tracks proposes a recognizable figure, snaps it onto the real street network with measured precision, and draws the **ghost line** on the map. Export GPX, follow the line, post the art.
 
+**Summon a route in any city on Earth — no API keys, no backend, no account.** Ghost Tracks runs on open data: shapes are generated and graded on-device, snapped to real OpenStreetMap streets via OSRM, and places are resolved via Nominatim. Type "Berlin", tap Summon, run the art.
+
+| Summon anywhere | The ghost line |
+| --- | --- |
+| ![Search any city](docs/img/berlin-summon.png) | ![Ghost line on real streets](docs/img/berlin-ghost-line.png) |
+
 Ghost Tracks 1.0.0 is a mobile-native & web application engineered with local-first persistence, XState state machines, honest route contract grading, live GPS run tracking, and measured routing.
 
 ---
 
 ## 🌟 Key Features
 
-- **Shape Ideation & Freehand Drawing**: Describe a shape via AI prompt or draw freehand directly on the interactive map with real-time geometric evaluation feedback.
-- **Measured Street-Snapping**: Snaps abstract geometry to actual street graphs with loop-closure, distance honesty, and low repeat ratio verification.
+- **Summon Anywhere (open data)**: Type any city or neighborhood — Nominatim resolves it, the shape is fitted and snapped to real OSM streets via OSRM (foot/bike profiles matched to the sport). Zero API keys, zero backend, degrades gracefully offline.
+- **Shape Ideation & Freehand Drawing**: Describe a shape via AI prompt or draw freehand directly on the interactive map with real-time geometric evaluation feedback. Curated, playful route names ("Midnight Fox", "Glass Koi") — never "loop #10".
 - **Honest Contract Badges**: Visual badges for loop closure, distance target match (`best_effort`), and repeat ratio backed by an empirical evaluation engine.
 - **Live Run Tracking**: Active GPS tracking with live breadcrumbs, distance, pace, and on-wrist readback stats.
 - **Local-First Library**: Instant, offline route library powered by `AsyncStorage` + anonymous `deviceId` — zero mandatory sign-in.
@@ -23,7 +29,9 @@ Ghost Tracks 1.0.0 is a mobile-native & web application engineered with local-fi
 - **Framework**: [Expo](https://expo.dev) (React Native, TypeScript) + [Expo Router](https://docs.expo.dev/router/introduction/)
 - **State Management**: [XState 5](https://stately.ai/docs/xstate) (generation, location, run tracking state machines) + React hooks
 - **UI & Design System**: [Tamagui v4](https://tamagui.dev) (`ghost-light` & `ghost-dark` themes, `$ghost*` tokens)
-- **Maps**: `react-native-maps` (Google / Mapbox map rendering)
+- **Maps**: `react-native-maps` (Apple Maps / Google provider) over OpenStreetMap data
+- **Routing**: OSRM (FOSSGIS public instances — free, keyless) with sport-matched foot/bike profiles; provider-agnostic `RoutingService` seam
+- **Places**: Nominatim (OSM) search — summon in any city, clamped to runnable 5km areas
 - **Backend & Services**: Measured FastAPI engine (OSM-graph routing, geometry eval engine, vision judge) with offline/demo mode fallback
 - **Testing & Tooling**: Vitest, Oxlint, TypeScript strict mode, software factory packet harness (`tasks/factory.ts`)
 
@@ -60,6 +68,14 @@ npx expo start
 npx expo prebuild
 npm run ios        # or: npm run android
 ```
+
+> **After any `npm install`**, verify the load-bearing invariants (break these and the bundle crashes):
+> `find node_modules -path '*/@tamagui/web/package.json' | wc -l` must print `1` — if npm re-nested
+> copies, hoist one to `node_modules/@tamagui/web` (matching tamagui's version) and delete the nested
+> duplicates; `node_modules/babel-preset-expo` and `node_modules/react-native-worklets` must exist at
+> the root (hoist from `node_modules/expo/node_modules/` if missing).
+
+A short live demo of the summon loop is recorded at `.argent/recordings/` (simulator capture).
 
 ### 🗝️ Backend & Environment Setup
 To connect to the live measured backend or external routing/AI providers, configure `.env.local`:
