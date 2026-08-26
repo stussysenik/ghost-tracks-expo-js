@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { Platform, StyleSheet } from 'react-native';
-import MapView, { PROVIDER_GOOGLE, Polyline, type LatLng } from 'react-native-maps';
+import MapView, { PROVIDER_GOOGLE, Polyline, type LatLng, type Region } from 'react-native-maps';
 import type { LngLat } from '@/models';
 import { bboxOf } from '@/models/geo';
 
@@ -14,6 +14,30 @@ interface Props {
 
 function toLatLng([lng, lat]: LngLat): LatLng {
   return { latitude: lat, longitude: lng };
+}
+
+/**
+ * Region framing a route in the upper visible map area (the bottom sheet
+ * covers the lower ~45%, so the center biases south of the route).
+ */
+function regionFor(coordinates: readonly LngLat[], fallback: LngLat): Region {
+  if (coordinates.length < 2) {
+    return {
+      latitude: fallback[1],
+      longitude: fallback[0],
+      latitudeDelta: 0.04,
+      longitudeDelta: 0.04,
+    };
+  }
+  const [minLng, minLat, maxLng, maxLat] = bboxOf(coordinates);
+  const latitudeDelta = (maxLat - minLat) * 1.6 || 0.02;
+  const longitudeDelta = (maxLng - minLng) * 1.6 || 0.02;
+  return {
+    latitude: (minLat + maxLat) / 2 - latitudeDelta * 0.12,
+    longitude: (minLng + maxLng) / 2,
+    latitudeDelta,
+    longitudeDelta,
+  };
 }
 
 /**
@@ -38,28 +62,28 @@ export const GhostMap = forwardRef<GhostMapHandle, Props>(function GhostMap(
     },
   }));
 
+  // Remount per route: on the new architecture, overlays and camera commands
+  // sent to an already-mounted MKMapView are silently dropped after hot
+  // reloads (react-native-maps Fabric race). A fresh mount with the line and
+  // region baked into the initial commit renders reliably. The first
+  // coordinate identifies the route; Re-fit (fitSignal) re-positions only.
+  const routeKey =
+    coordinates && coordinates.length >= 2
+      ? `r-${coordinates.length}-${coordinates[0][0]}-${coordinates[0][1]}`
+      : 'empty';
+  const region = regionFor(coordinates ?? [], fallbackCenter);
+
   useEffect(() => {
     if (!coordinates || coordinates.length < 2) return;
-    // Explicit region instead of fitToCoordinates: MKMapView's internal
-    // fitting stalls Apple Maps tile loading on the simulator after a
-    // city-to-city jump (blank grid). A plain region set does not.
-    const [minLng, minLat, maxLng, maxLat] = bboxOf(coordinates);
-    const latitudeDelta = (maxLat - minLat) * 1.6 || 0.02;
-    const longitudeDelta = (maxLng - minLng) * 1.6 || 0.02;
-    mapRef.current?.animateToRegion(
-      {
-        // Bias the center upward so the line clears the bottom sheet.
-        latitude: (minLat + maxLat) / 2 + latitudeDelta * 0.1,
-        longitude: (minLng + maxLng) / 2,
-        latitudeDelta,
-        longitudeDelta,
-      },
-      0,
-    );
-  }, [coordinates, fitSignal]);
+    mapRef.current?.animateToRegion(regionFor(coordinates, fallbackCenter), 0);
+    // Deliberate: re-run on remount (routeKey) and Re-fit only — a fresh
+    // native view honors camera commands; a long-lived one may drop them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey, fitSignal]);
 
   return (
     <MapView
+      key={routeKey}
       ref={mapRef}
       provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
       style={StyleSheet.absoluteFill}
@@ -67,12 +91,7 @@ export const GhostMap = forwardRef<GhostMapHandle, Props>(function GhostMap(
       showsMyLocationButton={false}
       showsCompass={false}
       toolbarEnabled={false}
-      initialRegion={{
-        latitude: fallbackCenter[1],
-        longitude: fallbackCenter[0],
-        latitudeDelta: 0.04,
-        longitudeDelta: 0.04,
-      }}
+      initialRegion={region}
     >
       {coordinates && coordinates.length >= 2 && (
         <Polyline
