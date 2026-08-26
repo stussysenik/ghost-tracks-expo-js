@@ -1,0 +1,23 @@
+{
+  "date": "2026-08-26",
+  "phase": "1.0.0 open-data hardening — shipped; map-line rendering blocked on simulator",
+  "shipped": [
+    "feat(services): OSRM street-snapping (FOSSGIS, keyless, foot/bike by sport) behind snapRoute/snapToStreets; api.generate demo branch snaps fitted shapes, falls back to fitted geometry offline — 6826889",
+    "feat(app): Nominatim place search — summon any city; machine carries places as immutable state seeded with demo chips — a440dd7",
+    "fix(models): clampBboxSpanKm caps searched bboxes to a runnable 5km window (Berlin was 67km monsters) — f7581b2",
+    "feat(components): curated ghost names (Midnight Fox, Glass Koi...) replace 'loop #10' — 20cebf4",
+    "fix(components): explicit region framing + per-route map remount; react-native-maps 1.20.1 -> 1.29.0 — 2460333",
+    "docs: README open-data story + screenshots (docs/img/) + post-install invariant checklist — e160c21",
+    "gate: openspec CLI resolved via global bin in verify.sh (npx does not see it); Expo MCP added to opencode.json (activates on restart)"
+  ],
+  "not_proven": {
+    "map_line_rendering": "Route Polyline + programmatic camera do NOT render on Diamond Automation 18.6 (iOS 18.6 sim). Instrumented proof chain: index.tsx passes 460 valid coords -> GhostMap effect fires -> mapRef alive, animateToRegion is a function and is invoked -> native map applies nothing. Reproduced across: maps 1.20.1 and 1.29.0, fitToCoordinates and animateToRegion, key-remount with initialRegion baked, app process restarts, full simulator reboot. Tiles render; gestures work; initialRegion at app launch works. Suspect Fabric overlay/command drop in react-native-maps on this stack. NEXT: test on a physical device or a different sim runtime (iOS 26.4 devices exist in list-devices) before touching more code.",
+    "stripe_charge_path": "needs live key + real user (unchanged)",
+    "cerebras_ideation": "needs CEREBRAS_API_KEY round-trip (unchanged)"
+  },
+  "env_fragments": [
+    "After ANY npm install: re-run the CLAUDE.md §12 invariant checks — npm re-nests @tamagui/web (37 copies) and can drop babel-preset-expo / react-dom. Hoist ritual documented in README Getting Started.",
+    "Metro: nohup npx expo start --dev-client --port 8081 (crashes occasionally; restart + relaunch app).",
+    "Simulator taps: when the soft keyboard is up the sheet shifts — AX frames go stale, taps hit the wrong button. Dismiss keyboard before driving the sheet."
+  ]
+}
