@@ -11,6 +11,7 @@ import type { Sport } from '@/models/shape';
 import { SPORT_PROFILES } from '@/models/shape';
 import { generateForSport } from '@/lib/shape/generate';
 import { fitExprToGhostRoute } from '@/lib/shape/fit';
+import { snapRoute } from './routing';
 
 export interface Coordinate {
   lng: number;
@@ -190,11 +191,18 @@ export async function generate(input: {
     const seed = input.seed ?? (Date.now() & 0xffff);
     const candidates = generateForSport(input.sport, input.count ?? 3, seed);
     const best = candidates[0];
-    return fitExprToGhostRoute(best.expr, input.bbox, {
+    const fitted = fitExprToGhostRoute(best.expr, input.bbox, {
       name: `${best.label}`,
       emoji: SPORT_PROFILES[input.sport].icon,
       neighborhoodSlug: input.neighborhoodSlug ?? 'demo',
     });
+    // Open-data seam: snap the fitted shape onto real OSM streets. Offline
+    // or unroutable → keep the fitted geometry; the loop never blocks.
+    try {
+      return await snapRoute(fitted, input.sport);
+    } catch {
+      return fitted;
+    }
   }
   const ideas = await generateIdeas({
     target_distance_km: SPORT_PROFILES[input.sport].typicalDistanceKm[0],

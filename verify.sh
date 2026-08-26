@@ -52,7 +52,7 @@ run 'lint (oxlint)' npm run lint
 run 'typecheck (tsc --noEmit)' npm run typecheck
 run 'unit tests (vitest)' npm test
 run 'factory packet validation' npm run factory -- . validate ghost-tracks-1.0.0
-run 'spec contract (openspec validate)' npx openspec validate ghost-tracks-1.0.0 --strict --no-interactive
+run 'spec contract (openspec validate)' openspec validate ghost-tracks-1.0.0 --strict --no-interactive
 
 # Demo-mode sanity: the build must not depend on a backend to typecheck/export.
 if [ -z "${EXPO_PUBLIC_BACKEND_URL:-}" ]; then
