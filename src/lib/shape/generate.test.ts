@@ -107,7 +107,7 @@ describe('generateForSport', () => {
       expect(c.expr).toBeTruthy();
       expect(c.score).toBeGreaterThanOrEqual(0);
       expect(c.score).toBeLessThanOrEqual(1.0001);
-      expect(c.label).toMatch(/ #\d+$/);
+      expect(c.label).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
     }
   });
 });

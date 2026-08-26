@@ -89,6 +89,17 @@ export function generateCandidate(rng: () => number, prefersLoop: boolean): Shap
 }
 
 /**
+ * Curated route names — "the ideation should feel human and playful."
+ * Picked deterministically from the seed so a summon is reproducible.
+ */
+const GHOST_NAMES: readonly string[] = [
+  'Midnight Fox', 'Paper Crane', 'Amber Hare', 'Quiet Comet', 'Neon Sparrow',
+  'Velvet Wolf', 'Glass Koi', 'Cinder Moth', 'Lantern Owl', 'Marble Hare',
+  'Echo Hound', 'Fog Swan', 'Ember Lynx', 'Willow Wisp', 'Copper Raven',
+  'Silent Orca', 'Dune Cat', 'Plume Heron', 'Sable Stag', 'Drift Jelly',
+];
+
+/**
  * Generate and rank `count` candidates for a sport. Returns the top slice,
  * highest blended score first. The blend weights shape quality and sport fit
  * equally — a beautiful loop for running beats a tangled one, and beats an
@@ -108,7 +119,13 @@ export function generateForSport(
     const shape = scoreShape(compile(expr));
     const sportFit = sportFitScore(expr, profile);
     const score = 0.5 * shape.quality + 0.5 * sportFit;
-    candidates.push({ expr, score, sportFit, shape, label: `${expr.kind} #${i + 1}` });
+    candidates.push({
+      expr,
+      score,
+      sportFit,
+      shape,
+      label: GHOST_NAMES[(seed + i) % GHOST_NAMES.length],
+    });
   }
 
   candidates.sort((a, b) => b.score - a.score);
