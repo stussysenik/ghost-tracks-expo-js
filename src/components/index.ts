@@ -2,6 +2,7 @@ export { GhostMap, type GhostMapHandle } from './GhostMap';
 export { ModeSwitcher } from './ModeSwitcher';
 export { NeighborhoodPicker } from './NeighborhoodPicker';
 export type { NeighborhoodChip } from './NeighborhoodPicker';
+export { PlaceSearch } from './PlaceSearch';
 export { DescribeInput } from './DescribeInput';
 export { RouteActionBar } from './RouteActionBar';
 export { Grades } from './Grades';

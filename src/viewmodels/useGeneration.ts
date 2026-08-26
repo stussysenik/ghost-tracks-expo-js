@@ -1,7 +1,8 @@
 import { useCallback, useReducer } from 'react';
 import { api } from '@/services/api';
 import { describeToGhostRoute } from '@/services/mappers';
-import type { BoundingBox } from '@/models';
+import { searchPlaces } from '@/services/geocode';
+import type { BoundingBox, Neighborhood } from '@/models';
 import { DEMO_NEIGHBORHOODS } from '@/models/neighborhoods';
 import {
   canStart,
@@ -36,7 +37,7 @@ export function useGeneration() {
         if (state.mode === 'generate') {
           // Sport-aware summon: pick the sport's natural shape, fit it to the
           // chosen neighborhood (demo bbox when none chosen yet).
-          const hood = DEMO_NEIGHBORHOODS.find((n) => n.slug === state.neighborhoodSlug);
+          const hood = state.places.find((n) => n.slug === state.neighborhoodSlug);
           const bbox: BoundingBox = hood?.bbox ?? DEMO_NEIGHBORHOODS[0].bbox;
           const route = await api.generate({
             sport: state.sport,
@@ -56,7 +57,24 @@ export function useGeneration() {
         dispatch({ type: 'REJECT', error: e instanceof Error ? e.message : 'Generation failed' });
       }
     },
-    [state.mode, state.sport, state.neighborhoodSlug],
+    [state.mode, state.sport, state.neighborhoodSlug, state.places],
+  );
+
+  /**
+   * Search anywhere on Earth (OSM/Nominatim) and make the top hit the active
+   * area. Returns the selected place, or null when nothing matched — the
+   * seeded chips remain the offline floor.
+   */
+  const searchNeighborhood = useCallback(
+    async (query: string): Promise<Neighborhood | null> => {
+      const results = await searchPlaces(query);
+      const top = results[0];
+      if (!top) return null;
+      dispatch({ type: 'ADD_PLACE', place: top });
+      dispatch({ type: 'SELECT_NEIGHBORHOOD', slug: top.slug });
+      return top;
+    },
+    [],
   );
 
   return {
@@ -65,6 +83,7 @@ export function useGeneration() {
     setMode,
     selectNeighborhood,
     selectSport,
+    searchNeighborhood,
     run,
     reset,
   };

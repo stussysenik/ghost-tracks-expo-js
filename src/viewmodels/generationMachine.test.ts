@@ -16,6 +16,21 @@ describe('genReducer', () => {
     expect(s.neighborhoodSlug).toBe('vinohrady');
   });
 
+  it('ADD_PLACE appends a searched place once', () => {
+    const place = {
+      slug: 'osm-1',
+      label: 'Berlin',
+      icon: '📍',
+      center: [13.4, 52.52] as [number, number],
+      bbox: [13.2, 52.4, 13.6, 52.6] as [number, number, number, number],
+      seedCity: 'Berlin',
+    };
+    let s = genReducer(initialGenState, { type: 'ADD_PLACE', place });
+    s = genReducer(s, { type: 'ADD_PLACE', place });
+    expect(s.places.filter((p) => p.slug === 'osm-1')).toHaveLength(1);
+    expect(s.places.length).toBe(initialGenState.places.length + 1);
+  });
+
   it('runs idle → generating → success', () => {
     let s: GenState = genReducer(initialGenState, { type: 'SELECT_NEIGHBORHOOD', slug: 'a' });
     s = genReducer(s, { type: 'START' });

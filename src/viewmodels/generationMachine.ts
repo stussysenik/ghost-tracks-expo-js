@@ -1,4 +1,6 @@
 import type { GhostRoute } from '@/models';
+import { DEMO_NEIGHBORHOODS } from '@/models/neighborhoods';
+import type { Neighborhood } from '@/models/neighborhood';
 import type { Sport } from '@/models/shape';
 
 /**
@@ -15,6 +17,8 @@ export interface GenState {
   mode: GenMode;
   sport: Sport;
   neighborhoodSlug: string | null;
+  /** Seeded demo areas plus every place the user has searched for. */
+  places: readonly Neighborhood[];
   route: GhostRoute | null;
   error: string | null;
 }
@@ -23,6 +27,7 @@ export type GenEvent =
   | { type: 'SET_MODE'; mode: GenMode }
   | { type: 'SELECT_SPORT'; sport: Sport }
   | { type: 'SELECT_NEIGHBORHOOD'; slug: string }
+  | { type: 'ADD_PLACE'; place: Neighborhood }
   | { type: 'START' }
   | { type: 'RESOLVE'; route: GhostRoute }
   | { type: 'REJECT'; error: string }
@@ -33,6 +38,7 @@ export const initialGenState: GenState = {
   mode: 'generate',
   sport: 'running',
   neighborhoodSlug: null,
+  places: DEMO_NEIGHBORHOODS,
   route: null,
   error: null,
 };
@@ -45,6 +51,13 @@ export function genReducer(state: GenState, event: GenEvent): GenState {
       return { ...state, sport: event.sport };
     case 'SELECT_NEIGHBORHOOD':
       return { ...state, neighborhoodSlug: event.slug, status: 'selectingShape' };
+    case 'ADD_PLACE': {
+      const known = state.places.some((p) => p.slug === event.place.slug);
+      return {
+        ...state,
+        places: known ? state.places : [...state.places, event.place],
+      };
+    }
     case 'START':
       return { ...state, status: 'generating', error: null };
     case 'RESOLVE':

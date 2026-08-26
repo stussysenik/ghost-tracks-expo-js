@@ -19,6 +19,7 @@ import {
   type GhostMapHandle,
   ModeSwitcher,
   NeighborhoodPicker,
+  PlaceSearch,
   SportPicker,
   DescribeInput,
   RouteActionBar,
@@ -39,6 +40,8 @@ export default function DiscoverScreen() {
   const drawing = useDrawing();
   const location = useLocation();
   const [prompt, setPrompt] = useState('');
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeBusy, setPlaceBusy] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
   const [showBuyCredits, setShowBuyCredits] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -82,6 +85,17 @@ export default function DiscoverScreen() {
 
   async function handleSave() {
     if (route) await lib.save(route);
+  }
+
+  /** Search OSM for the typed place and make it the active summon area. */
+  async function handlePlaceSearch() {
+    setPlaceBusy(true);
+    try {
+      await gen.searchNeighborhood(placeQuery);
+    } finally {
+      setPlaceBusy(false);
+      setPlaceQuery('');
+    }
   }
 
   /**
@@ -174,8 +188,14 @@ export default function DiscoverScreen() {
         ) : gen.state.mode === 'generate' ? (
           <YStack gap="$3">
             <SportPicker selected={gen.state.sport} onSelect={gen.selectSport} />
+            <PlaceSearch
+              value={placeQuery}
+              onChange={setPlaceQuery}
+              onSubmit={handlePlaceSearch}
+              busy={placeBusy}
+            />
             <NeighborhoodPicker
-              neighborhoods={DEMO_NEIGHBORHOODS.map((n: Neighborhood) => ({
+              neighborhoods={gen.state.places.map((n: Neighborhood) => ({
                 slug: n.slug,
                 label: n.label,
                 icon: n.icon,
