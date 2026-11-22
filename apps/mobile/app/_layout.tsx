@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { TamaguiProvider, Theme } from 'tamagui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import config from '../tamagui.config';
+import config from '@ghost/ui/config';
 
 export default function RootLayout() {
   return (

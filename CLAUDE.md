@@ -155,3 +155,20 @@ The app runs the full generate→draw→export loop on seeded data when
 `EXPO_PUBLIC_BACKEND_URL` is unset. `CEREBRAS_API_KEY` in `.env.local` is a
 **backend** secret — it is NOT bundled into the client. Do not block the visual
 on backend keys; demo mode proves the product without them.
+
+## 13. Monorepo deltas (2026-11-22)
+
+- Layout is `apps/{mobile,web}` + `packages/{config,core,contracts,db,api,ui}`.
+  No source folder at the repo root. `scripts/check-structure.mjs` enforces it.
+- Root scripts delegate to Turborepo. `bash verify.sh` is the cumulative gate:
+  lint, typecheck, tests, web build, factory, openspec, structure, hoist.
+- `@ghost/core` is pure and uses only relative imports inside the package.
+  `@ghost/contracts` is the one wire contract; api, web and mobile import it.
+- `@ghost/ui/src/tokens.ts` is the only colour source. Tamagui and Uno CSS
+  derive from it; a test asserts parity. No raw hex/px in components.
+- Interaction contract: `openspec/specs/interaction-foundation/spec.md`, readable
+  view at `docs/interaction-foundation.md`. Five states, no fake spinners.
+- npm `postinstall` runs `scripts/hoist-deps.mjs`; never use `--legacy-peer-deps`.
+  Root `@tamagui/web` count must be 1.
+- Expo env lives in `apps/mobile/.env.local`. Owner notes `IDEA.md` and
+  `RESEARCH.md` are gitignored and hands-off.

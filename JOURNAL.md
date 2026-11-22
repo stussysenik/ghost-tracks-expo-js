@@ -15,3 +15,22 @@ The full record lives here; code comments carry only the one-line why.
   `@tamagui/web`; npm keeps that invariant without extra config.
 - Plan lives in `openspec/changes/monorepo-centralization/`. No source moved yet;
   implementation awaits owner go-ahead.
+
+## 2026-11-22 — monorepo landed on a feature branch
+
+- Owner approved with "write openspecs and everything ... use git often", so work
+  runs on `feat/monorepo-centralization`, never `main`. No push or PR yet.
+- `94343d0` plan committed; `93771f9` workspace foundation green; `764dae9` api;
+  `8deb85f` owner notes ignored. Hono HTTP and Next `/api/health` verified by curl.
+- npm nested 37 identical `@tamagui/web` copies (the documented §12 failure).
+  `scripts/hoist-deps.mjs` now runs as postinstall and verify.sh asserts count = 1.
+  Deviation from plan: standalone api uses `tsx`, not native strip-types — Node ESM
+  cannot resolve the extensionless imports the bundlers handle.
+- Deviation from plan: Next mounts Hono by calling `app.fetch` under `/api`
+  instead of `@hono/vercel`. Same one-app outcome, one fewer dependency; curl proof
+  in the 2026-11-22 session log.
+- IxDF rules land in `openspec/specs/interaction-foundation/spec.md` and
+  `docs/interaction-foundation.md`; the five-state vocabulary is pinned by
+  `apps/web/src/lib/status.test.ts` and token parity by `packages/ui/src/tokens.test.ts`.
+- Four legacy repos catalogued in `docs/legacy/`; origins untouched. Archiving
+  them remains an owner one-way door.

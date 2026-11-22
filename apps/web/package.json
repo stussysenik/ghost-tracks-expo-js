@@ -1,0 +1,30 @@
+{
+  "name": "@ghost/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "oxlint app src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@ghost/api": "*",
+    "@ghost/contracts": "*",
+    "@ghost/core": "*",
+    "@ghost/ui": "*",
+    "@tamagui/config": "^1.135.0",
+    "maplibre-gl": "^6.19.0",
+    "next": "^16.4.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "tamagui": "^1.135.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "@unocss/postcss": "^66.13.0",
+    "unocss": "^66.13.0"
+  }
+}

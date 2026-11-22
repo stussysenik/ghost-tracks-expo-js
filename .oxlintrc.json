@@ -10,6 +10,7 @@
   },
   "ignorePatterns": ["target", "node_modules", "pkg", "dist", "ios", "android", "web-build", ".expo"],
   "rules": {
+    "import/no-unassigned-import": "off",
     "react/react-in-jsx-scope": "off",
     "react/no-unstable-nested-components": "off",
     "react/style-prop-object": "off",

@@ -8,6 +8,27 @@ Discover hidden shapes in city streets. Pick a neighborhood, describe a shape ("
 | --- | --- |
 | ![Search any city](docs/img/berlin-summon.png) | ![Ghost line on real streets](docs/img/berlin-ghost-line.png) |
 
+## Canonical monorepo
+
+This repo is the single home for the product. Turborepo + npm workspaces run
+one cached graph over lint, typecheck, test and build (`bash verify.sh`).
+
+```
+apps/mobile        Expo SDK 56 — iOS/Android, the verified simulator surface
+apps/web           Next.js 16 + Uno CSS + MapLibre — the web surface
+packages/core      pure domain: models + geometry/grading/shape, zero deps
+packages/contracts one typed wire contract for api, web and mobile
+packages/db        Drizzle schema + local libSQL / opt-in remote Turso
+packages/api       one Hono app, mounted by web and served standalone for mobile
+packages/ui        canonical tokens → Tamagui (both) + Uno CSS (web)
+packages/config    shared tsconfig base + pinned toolchain
+```
+
+The four earlier repos are catalogued in [`docs/legacy/`](./docs/legacy/) as
+read-only references. Their origin repos are untouched. The interaction contract
+is [`docs/interaction-foundation.md`](./docs/interaction-foundation.md); its
+requirements live in `openspec/specs/interaction-foundation/spec.md`.
+
 Ghost Tracks 1.0.0 is a mobile-native & web application engineered with local-first persistence, XState state machines, honest route contract grading, live GPS run tracking, and measured routing.
 
 ---

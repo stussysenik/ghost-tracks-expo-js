@@ -51,6 +51,7 @@ fi
 run 'lint (oxlint)' npm run lint
 run 'typecheck (tsc --noEmit)' npm run typecheck
 run 'unit tests (vitest)' npm test
+run 'web build (next)' npx turbo run build --filter=@ghost/web
 run 'factory packet validation' npm run factory -- . validate ghost-tracks-1.0.0
 run 'spec contract (openspec validate)' openspec validate ghost-tracks-1.0.0 --strict --no-interactive
 run 'structure contract' npm run structure

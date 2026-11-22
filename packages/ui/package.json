@@ -3,6 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
-    "./tokens": "./src/tokens.ts"
+    ".": "./src/index.ts",
+    "./config": "./src/tamagui.config.ts",
+    "./tokens": "./src/tokens.ts",
+    "./uno-theme": "./src/uno-theme.ts"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "@tamagui/config": "^1.135.0",
+    "tamagui": "^1.135.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   }
 }
