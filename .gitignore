@@ -8,6 +8,9 @@ dist/
 web-build/
 expo-env.d.ts
 
+# Next
+.next/
+
 # Native
 ios/
 android/
