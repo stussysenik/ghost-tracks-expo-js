@@ -30,12 +30,19 @@ for (const forbidden of ['src', 'components', 'lib', 'models']) {
 // 2. Barrels contain exports only — never logic.
 for (const file of walk(join(root, 'apps')).concat(walk(join(root, 'packages')))) {
   if (!file.endsWith('/index.ts')) continue;
-  const lines = readFileSync(file, 'utf8')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-  for (const line of lines) {
-    if (/^(export|import|type |\/\/|\/\*|\*|\})/.test(line)) continue;
+  const body = readFileSync(file, 'utf8')
+    .replace(/export\s+interface\s+\w+\s*\{[^}]*\}/gs, '')
+    .replace(/export\s+enum\s+\w+\s*\{[^}]*\}/gs, '')
+    .replace(/export\s+(type|declare)[^;]*;/gs, '')
+    .replace(/export\s*\{[^}]*\}\s*from\s+['"][^'"]+['"]\s*;?/gs, '')
+    .replace(/import\s*\{[^}]*\}\s*from\s+['"][^'"]+['"]\s*;?/gs, '')
+    .replace(/export\s*\{[^}]*\}\s*;?/gs, '')
+    .replace(/export\s+\*\s+from\s+['"][^'"]+['"]\s*;?/g, '')
+    .replace(/import[^;]*;/gs, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const remaining = body.split('\n').map((line) => line.trim()).filter(Boolean);
+  for (const line of remaining) {
     failures.push(`barrel has logic: ${file.replace(root + '/', '')} → ${line}`);
   }
 }

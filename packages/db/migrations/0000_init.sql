@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS license_keys (
+  key TEXT PRIMARY KEY NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS credits (
+  license_key TEXT PRIMARY KEY NOT NULL REFERENCES license_keys(key),
+  remaining INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS routes (
+  id TEXT PRIMARY KEY NOT NULL,
+  device_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  emoji TEXT NOT NULL,
+  coordinates TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
