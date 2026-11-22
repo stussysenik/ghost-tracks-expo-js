@@ -1,0 +1,4 @@
+{
+  "extends": "@ghost/config/tsconfig.base.json",
+  "include": ["src/**/*.ts"]
+}

@@ -53,6 +53,8 @@ run 'typecheck (tsc --noEmit)' npm run typecheck
 run 'unit tests (vitest)' npm test
 run 'factory packet validation' npm run factory -- . validate ghost-tracks-1.0.0
 run 'spec contract (openspec validate)' openspec validate ghost-tracks-1.0.0 --strict --no-interactive
+run 'structure contract' npm run structure
+run 'hoisted deps (one @tamagui/web)' bash -c 'test "$(find node_modules -path "*/@tamagui/web/package.json" | wc -l | tr -d " ")" -eq 1'
 
 # Demo-mode sanity: the build must not depend on a backend to typecheck/export.
 if [ -z "${EXPO_PUBLIC_BACKEND_URL:-}" ]; then

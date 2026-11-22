@@ -1,0 +1,41 @@
+{
+  "name": "@ghost/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "prebuild": "expo prebuild",
+    "lint": "oxlint app src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ghost/core": "*",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@tamagui/config": "^1.135.0",
+    "expo": "~56.0.19",
+    "expo-constants": "~56.0.23",
+    "expo-crypto": "~56.0.4",
+    "expo-file-system": "~56.0.9",
+    "expo-linking": "~56.0.16",
+    "expo-location": "~56.0.23",
+    "expo-router": "~56.2.18",
+    "expo-sharing": "~56.0.24",
+    "expo-status-bar": "~56.0.4",
+    "react": "19.2.3",
+    "react-dom": "^19.2.3",
+    "react-native": "0.85.3",
+    "react-native-maps": "^1.29.0",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "tamagui": "^1.135.0"
+  },
+  "devDependencies": {
+    "@tamagui/babel-plugin": "^1.135.0",
+    "@types/react": "~19.2.2"
+  }
+}
