@@ -32,6 +32,10 @@ coverage/
 # FlowDeck
 .flowdeck/
 
+# Owner-kept notes (hands-off)
+IDEA.md
+RESEARCH.md
+
 # Misc
 .DS_Store
 npm-debug.*
