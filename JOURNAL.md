@@ -34,3 +34,10 @@ The full record lives here; code comments carry only the one-line why.
   `apps/web/src/lib/status.test.ts` and token parity by `packages/ui/src/tokens.test.ts`.
 - Four legacy repos catalogued in `docs/legacy/`; origins untouched. Archiving
   them remains an owner one-way door.
+
+## 2026-11-23 — branch published
+
+- Owner authorized a push to remote. Pushed `feat/monorepo-centralization` with
+  upstream tracking; 7 commits ahead of `origin/main`, tip `5ddd85f`.
+- Verified with `git ls-remote origin refs/heads/feat/monorepo-centralization` —
+  remote tip matches local `HEAD`. No PR opened (separate owner gate).
