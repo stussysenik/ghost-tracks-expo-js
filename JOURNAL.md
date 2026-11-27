@@ -41,3 +41,8 @@ The full record lives here; code comments carry only the one-line why.
   upstream tracking; 7 commits ahead of `origin/main`, tip `5ddd85f`.
 - Verified with `git ls-remote origin refs/heads/feat/monorepo-centralization` —
   remote tip matches local `HEAD`. No PR opened (separate owner gate).
+
+## 2026-11-27 — portfolio README
+
+- README rewritten as a portfolio brief over the monorepo; install, Expo and verify commands unchanged
+- Evidence: tracked captures `docs/img/berlin-summon.png` and `docs/img/berlin-ghost-line.png`
