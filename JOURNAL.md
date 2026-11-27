@@ -46,3 +46,4 @@ The full record lives here; code comments carry only the one-line why.
 
 - README rewritten as a portfolio brief over the monorepo; install, Expo and verify commands unchanged
 - Evidence: tracked captures `docs/img/berlin-summon.png` and `docs/img/berlin-ghost-line.png`
+2026-11-27 — desktop sync: local work pushed to remote; tip verified against remote ref
